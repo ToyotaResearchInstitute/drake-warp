@@ -1,0 +1,3941 @@
+#usda 1.0
+(
+    """Theo Jansen's Strandbeest, adapted from Drake's examples/multibody/strandbeest.
+Twelve legs in six phased pairs on one crossbar; every length is one of Jansen's
+eleven \"holy numbers\" at 1/100 scale (see docs/examples.md). Drake's welded
+sub-links are folded into the body they are welded to, so this is 74 bodies rather
+than 140, with the sub-bar's cylinder carried as another shape and its tube inertia
+composed in.
+
+The machine is authored ASSEMBLED at crank angle 0: every body carries its world
+transform and every revolute the matching state:angular:physics:position. Both must
+move together -- editing a body pose alone tears the thirty-six loops open, and
+importing without a resolver that reads the joint state starts it folded flat.
+
+Mass is authored per body, not derived from the shapes: the visual tube radius
+(10 mm) is not the inertia radius (a 37/27 mm PVC tube), so no density reproduces
+this model. The cylinders are visual only; the twelve foot spheres are the only
+colliders and the only prims bound to a physics material.
+
+The thirty-six SphericalJoints under /strandbeest/joints carry
+physics:excludeFromArticulation, which is how a kinematic loop closure is spelled."""
+    defaultPrim = "strandbeest"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    upAxis = "Z"
+)
+
+def Xform "strandbeest" (
+    prepend apiSchemas = ["PhysicsArticulationRootAPI"]
+)
+{
+    def Scope "materials"
+    {
+        def Material "foot" (
+            prepend apiSchemas = ["PhysicsMaterialAPI"]
+        )
+        {
+            token outputs:surface.connect = </strandbeest/materials/foot/surface.outputs:surface>
+            float physics:dynamicFriction = 1
+            float physics:staticFriction = 1
+
+            def Shader "surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.8, 0, 0)
+                float inputs:roughness = 0.6
+                token outputs:surface
+            }
+        }
+    }
+
+    def Xform "crossbar" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.0029306358)
+        float3 physics:diagonalInertia = (0.10677678, 0.4739136, 0.57700336)
+        float physics:mass = 2.9658513
+        quatf physics:principalAxes = (0, 0.7071068, 0.7071068, 0)
+        quatf xformOp:orient = (1, 0, 0, 0)
+        double3 xformOp:translate = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 1.2000000476837158
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.7071068, 0.7071068, 0, 0)
+            double3 xformOp:translate = (0, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_2"
+        {
+            uniform token axis = "Z"
+            double height = 0.07800000160932541
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0.6000000238418579, 0.039000000804662704)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_3"
+        {
+            uniform token axis = "Z"
+            double height = 0.7599999904632568
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.7071068, 0, -0.7071068, 0)
+            double3 xformOp:translate = (0, 0.6000000238418579, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_4"
+        {
+            uniform token axis = "Z"
+            double height = 0.07800000160932541
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0.36000001430511475, 0.039000000804662704)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_5"
+        {
+            uniform token axis = "Z"
+            double height = 0.7599999904632568
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.7071068, 0, -0.7071068, 0)
+            double3 xformOp:translate = (0, 0.36000001430511475, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_6"
+        {
+            uniform token axis = "Z"
+            double height = 0.07800000160932541
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0.11999999731779099, 0.039000000804662704)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_7"
+        {
+            uniform token axis = "Z"
+            double height = 0.7599999904632568
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.7071068, 0, -0.7071068, 0)
+            double3 xformOp:translate = (0, 0.11999999731779099, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_8"
+        {
+            uniform token axis = "Z"
+            double height = 0.07800000160932541
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, -0.11999999731779099, 0.039000000804662704)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_9"
+        {
+            uniform token axis = "Z"
+            double height = 0.7599999904632568
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.7071068, 0, -0.7071068, 0)
+            double3 xformOp:translate = (0, -0.11999999731779099, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_10"
+        {
+            uniform token axis = "Z"
+            double height = 0.07800000160932541
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, -0.36000001430511475, 0.039000000804662704)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_11"
+        {
+            uniform token axis = "Z"
+            double height = 0.7599999904632568
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.7071068, 0, -0.7071068, 0)
+            double3 xformOp:translate = (0, -0.36000001430511475, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_12"
+        {
+            uniform token axis = "Z"
+            double height = 0.07800000160932541
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, -0.6000000238418579, 0.039000000804662704)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_13"
+        {
+            uniform token axis = "Z"
+            double height = 0.7599999904632568
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.7071068, 0, -0.7071068, 0)
+            double3 xformOp:translate = (0, -0.6000000238418579, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "crank_axle" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (2.601965e-18, 0, -8.6732167e-19)
+        float3 physics:diagonalInertia = (0.0039191404, 0.14281246, 0.14291959)
+        float physics:mass = 1.0000461
+        quatf physics:principalAxes = (0.6074054, -0.34501845, 0.3620202, -0.6172214)
+        quatf xformOp:orient = (1, 0, 0, 0)
+        double3 xformOp:translate = (0, 0, 0.07800000160932541)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 1.2000000476837158
+            double radius = 0.019999999552965164
+            quatf xformOp:orient = (0.7071068, 0.7071068, 0, 0)
+            double3 xformOp:translate = (0, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_2"
+        {
+            uniform token axis = "Z"
+            double height = 0.15000000596046448
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0.6000000238418579, 0.07500000298023224)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_3"
+        {
+            uniform token axis = "Z"
+            double height = 0.15000000596046448
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.5, 0, 0.8660254, 0)
+            double3 xformOp:translate = (0.06495190411806107, 0.36000001430511475, -0.03750000149011612)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_4"
+        {
+            uniform token axis = "Z"
+            double height = 0.15000000596046448
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.5, 0, -0.8660254, 0)
+            double3 xformOp:translate = (-0.06495190411806107, 0.11999999731779099, -0.03750000149011612)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_5"
+        {
+            uniform token axis = "Z"
+            double height = 0.15000000596046448
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.8660254, 0, 0.49999997, 0)
+            double3 xformOp:translate = (0.06495190411806107, -0.11999999731779099, 0.03750000149011612)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_6"
+        {
+            uniform token axis = "Z"
+            double height = 0.15000000596046448
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (6.123234e-17, 0, 1, 0)
+            double3 xformOp:translate = (9.184851394388759e-18, -0.36000001430511475, -0.07500000298023224)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_7"
+        {
+            uniform token axis = "Z"
+            double height = 0.15000000596046448
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.8660254, 0, -0.49999997, 0)
+            double3 xformOp:translate = (-0.06495190411806107, -0.6000000238418579, 0.03750000149011612)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairp0_60_leg1_bar_j" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.25)
+        float3 physics:diagonalInertia = (0.0002460094, 0.005083551, 0.005083551)
+        float physics:mass = 0.23810624
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (0.823305, 0, -0.5675992, 0)
+        double3 xformOp:translate = (0, 0.6000000238418579, 0.2280000001192093)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.5
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.25)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairp0_60_leg1_bar_k" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.3095)
+        float3 physics:diagonalInertia = (0.00030455965, 0.009564486, 0.009564486)
+        float physics:mass = 0.29477552
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (0.17216106, 0, -0.9850688, 0)
+        double3 xformOp:translate = (0, 0.6000000238418579, 0.2280000001192093)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.6190000176429749
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.3095000088214874)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairp0_60_leg1_bar_c" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.1965)
+        float3 physics:diagonalInertia = (0.00019336339, 0.002505462, 0.002505462)
+        float physics:mass = 0.18715149
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (0.9750751, 0, -0.22187498, 0)
+        double3 xformOp:translate = (-0.20995301008224487, 0.6000000238418579, -0.3543063998222351)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.3930000066757202
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.1965000033378601)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairp0_60_leg1_bar_g" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0.12251195, 0, 0.16592906)
+        float3 physics:diagonalInertia = (0.006252662, 0.026815405, 0.03232315)
+        float physics:mass = 0.72098565
+        quatf physics:principalAxes = (-0.3582935, -0.3582935, 0.60961115, -0.6096112)
+        quatf xformOp:orient = (-0.1367772, 0, -0.99060184, 0)
+        double3 xformOp:translate = (-0.20995301008224487, 0.6000000238418579, -0.3543063998222351)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.49000000953674316
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.24500000476837158)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_2"
+        {
+            uniform token axis = "Z"
+            double height = 0.367000013589859
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.6486401, 0, 0.7610953, 0)
+            double3 xformOp:translate = (0.18119999766349792, 0, -0.029100000858306885)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_3"
+        {
+            uniform token axis = "Z"
+            double height = 0.6570000052452087
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.28786463, 0, 0.9576712, 0)
+            double3 xformOp:translate = (0.181099995970726, 0, 0.2159000039100647)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Sphere "foot" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </strandbeest/materials/foot>
+            double radius = 0.019999999552965164
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.49000000953674316)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairp0_60_leg1_bar_b" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (-0.08840051, 0, 0.28060743)
+        float3 physics:diagonalInertia = (0.0069300933, 0.017431574, 0.023685634)
+        float physics:mass = 0.65431595
+        quatf physics:principalAxes = (-0.4951285, -0.4951285, 0.5048246, -0.5048246)
+        quatf xformOp:orient = (-0.28985256, 0, 0.9570713, 0)
+        double3 xformOp:translate = (-0.46730726957321167, 0.6000000238418579, 0.40583115816116333)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.5580000281333923
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.27900001406669617)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_2"
+        {
+            uniform token axis = "Z"
+            double height = 0.4009999930858612
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (-0.4059301, 0, 0.91390413, 0)
+            double3 xformOp:translate = (-0.14880000054836273, 0, 0.4235999882221222)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_3"
+        {
+            uniform token axis = "Z"
+            double height = 0.41499999165534973
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.92106104, 0, -0.3894183, 0)
+            double3 xformOp:translate = (-0.14890000224113464, 0, 0.1446000039577484)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairp0_60_leg1_bar_f" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.197)
+        float3 physics:diagonalInertia = (0.0001938554, 0.0025241424, 0.0025241424)
+        float physics:mass = 0.1876277
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (0.2663922, 0, 0.96386474, 0)
+        double3 xformOp:translate = (-0.7768963575363159, 0.6000000238418579, -0.05840866640210152)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.39399999380111694
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.19699999690055847)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairp0_60_leg2_bar_j" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.25)
+        float3 physics:diagonalInertia = (0.0002460094, 0.005083551, 0.005083551)
+        float physics:mass = 0.23810624
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (-3.5987807e-8, 0.5675992, -2.4810548e-8, 0.823305)
+        double3 xformOp:translate = (0, 0.6000000238418579, 0.2280000001192093)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.5
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.25)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairp0_60_leg2_bar_k" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.3095)
+        float3 physics:diagonalInertia = (0.00030455965, 0.009564486, 0.009564486)
+        float physics:mass = 0.29477552
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (-7.525399e-9, 0.9850688, -4.3058726e-8, 0.17216106)
+        double3 xformOp:translate = (0, 0.6000000238418579, 0.2280000001192093)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.6190000176429749
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.3095000088214874)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairp0_60_leg2_bar_c" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.1965)
+        float3 physics:diagonalInertia = (0.00019336339, 0.002505462, 0.002505462)
+        float physics:mass = 0.18715149
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (-4.262189e-8, 0.22187498, -9.698463e-9, 0.9750751)
+        double3 xformOp:translate = (0.20995301008224487, 0.6000000238418579, -0.3543063998222351)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.3930000066757202
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.1965000033378601)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairp0_60_leg2_bar_g" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0.12251195, 0, 0.16592906)
+        float3 physics:diagonalInertia = (0.006252662, 0.026815405, 0.03232315)
+        float physics:mass = 0.72098565
+        quatf physics:principalAxes = (-0.3582935, -0.3582935, 0.60961115, -0.6096112)
+        quatf xformOp:orient = (5.9787215e-9, 0.99060184, -4.330058e-8, -0.1367772)
+        double3 xformOp:translate = (0.20995301008224487, 0.6000000238418579, -0.3543063998222351)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.49000000953674316
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.24500000476837158)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_2"
+        {
+            uniform token axis = "Z"
+            double height = 0.367000013589859
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.6486401, 0, 0.7610953, 0)
+            double3 xformOp:translate = (0.18119999766349792, 0, -0.029100000858306885)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_3"
+        {
+            uniform token axis = "Z"
+            double height = 0.6570000052452087
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.28786463, 0, 0.9576712, 0)
+            double3 xformOp:translate = (0.181099995970726, 0, 0.2159000039100647)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Sphere "foot" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </strandbeest/materials/foot>
+            double radius = 0.019999999552965164
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.49000000953674316)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairp0_60_leg2_bar_b" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (-0.08840051, 0, 0.28060743)
+        float3 physics:diagonalInertia = (0.0069300933, 0.017431574, 0.023685634)
+        float physics:mass = 0.65431595
+        quatf physics:principalAxes = (-0.4951285, -0.4951285, 0.5048246, -0.5048246)
+        quatf xformOp:orient = (1.2669858e-8, -0.9570713, 4.1834916e-8, -0.28985256)
+        double3 xformOp:translate = (0.46730726957321167, 0.6000000238418579, 0.40583115816116333)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.5580000281333923
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.27900001406669617)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_2"
+        {
+            uniform token axis = "Z"
+            double height = 0.4009999930858612
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (-0.4059301, 0, 0.91390413, 0)
+            double3 xformOp:translate = (-0.14880000054836273, 0, 0.4235999882221222)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_3"
+        {
+            uniform token axis = "Z"
+            double height = 0.41499999165534973
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.92106104, 0, -0.3894183, 0)
+            double3 xformOp:translate = (-0.14890000224113464, 0, 0.1446000039577484)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairp0_60_leg2_bar_f" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.197)
+        float3 physics:diagonalInertia = (0.0001938554, 0.0025241424, 0.0025241424)
+        float physics:mass = 0.1876277
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (-1.1644373e-8, -0.96386474, 4.2131866e-8, 0.2663922)
+        double3 xformOp:translate = (0.7768963575363159, 0.6000000238418579, -0.05840866640210152)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.39399999380111694
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.19699999690055847)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairp0_36_leg1_bar_j" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.25)
+        float3 physics:diagonalInertia = (0.0002460094, 0.005083551, 0.005083551)
+        float physics:mass = 0.23810624
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (0.9341772, 0, -0.35680938, 0)
+        double3 xformOp:translate = (0.12990380823612213, 0.36000001430511475, 0.003000000026077032)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.5
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.25)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairp0_36_leg1_bar_k" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.3095)
+        float3 physics:diagonalInertia = (0.00030455965, 0.009564486, 0.009564486)
+        float physics:mass = 0.29477552
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (0.42573464, 0, -0.90484804, 0)
+        double3 xformOp:translate = (0.12990380823612213, 0.36000001430511475, 0.003000000026077032)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.6190000176429749
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.3095000088214874)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairp0_36_leg1_bar_c" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.1965)
+        float3 physics:diagonalInertia = (0.00019336339, 0.002505462, 0.002505462)
+        float physics:mass = 0.18715149
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (0.99911696, 0, -0.042015497, 0)
+        double3 xformOp:translate = (-0.3470049798488617, 0.36000001430511475, -0.3916124701499939)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.3930000066757202
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.1965000033378601)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairp0_36_leg1_bar_g" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0.12251195, 0, 0.16592906)
+        float3 physics:diagonalInertia = (0.006252662, 0.026815405, 0.03232315)
+        float physics:mass = 0.72098565
+        quatf physics:principalAxes = (-0.3582935, -0.3582935, 0.60961115, -0.6096112)
+        quatf xformOp:orient = (0.20558003, 0, -0.9786403, 0)
+        double3 xformOp:translate = (-0.3470049798488617, 0.36000001430511475, -0.3916124701499939)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.49000000953674316
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.24500000476837158)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_2"
+        {
+            uniform token axis = "Z"
+            double height = 0.367000013589859
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.6486401, 0, 0.7610953, 0)
+            double3 xformOp:translate = (0.18119999766349792, 0, -0.029100000858306885)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_3"
+        {
+            uniform token axis = "Z"
+            double height = 0.6570000052452087
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.28786463, 0, 0.9576712, 0)
+            double3 xformOp:translate = (0.181099995970726, 0, 0.2159000039100647)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Sphere "foot" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </strandbeest/materials/foot>
+            double radius = 0.019999999552965164
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.49000000953674316)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairp0_36_leg1_bar_b" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (-0.08840051, 0, 0.28060743)
+        float3 physics:diagonalInertia = (0.0069300933, 0.017431574, 0.023685634)
+        float physics:mass = 0.65431595
+        quatf physics:principalAxes = (-0.4951285, -0.4951285, 0.5048246, -0.5048246)
+        quatf xformOp:orient = (0.58080137, 0, -0.8140453, 0)
+        double3 xformOp:translate = (-0.20341938734054565, 0.36000001430511475, 0.3756870627403259)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.5580000281333923
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.27900001406669617)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_2"
+        {
+            uniform token axis = "Z"
+            double height = 0.4009999930858612
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (-0.4059301, 0, 0.91390413, 0)
+            double3 xformOp:translate = (-0.14880000054836273, 0, 0.4235999882221222)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_3"
+        {
+            uniform token axis = "Z"
+            double height = 0.41499999165534973
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.92106104, 0, -0.3894183, 0)
+            double3 xformOp:translate = (-0.14890000224113464, 0, 0.1446000039577484)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairp0_36_leg1_bar_f" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.197)
+        float3 physics:diagonalInertia = (0.0001938554, 0.0025241424, 0.0025241424)
+        float physics:mass = 0.1876277
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (0.09652744, 0, 0.99533033, 0)
+        double3 xformOp:translate = (-0.731062650680542, 0.36000001430511475, 0.19414760172367096)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.39399999380111694
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.19699999690055847)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairp0_36_leg2_bar_j" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.25)
+        float3 physics:diagonalInertia = (0.0002460094, 0.005083551, 0.005083551)
+        float physics:mass = 0.23810624
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (-4.171225e-8, 0.29896194, -1.3068042e-8, 0.95426506)
+        double3 xformOp:translate = (0.12990380823612213, 0.36000001430511475, 0.003000000026077032)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.5
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.25)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairp0_36_leg2_bar_k" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.3095)
+        float3 physics:diagonalInertia = (0.00030455965, 0.009564486, 0.009564486)
+        float physics:mass = 0.29477552
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (-2.4907969e-8, 0.82176405, -3.5920447e-8, 0.5698279)
+        double3 xformOp:translate = (0.12990380823612213, 0.36000001430511475, 0.003000000026077032)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.6190000176429749
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.3095000088214874)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairp0_36_leg2_bar_c" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.1965)
+        float3 physics:diagonalInertia = (0.00019336339, 0.002505462, 0.002505462)
+        float physics:mass = 0.18715149
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (-3.8413475e-8, -0.47719416, 2.0858819e-8, 0.8787979)
+        double3 xformOp:translate = (0.7096147537231445, 0.36000001430511475, -0.2140166014432907)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.3930000066757202
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.1965000033378601)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairp0_36_leg2_bar_g" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0.12251195, 0, 0.16592906)
+        float3 physics:diagonalInertia = (0.006252662, 0.026815405, 0.03232315)
+        float physics:mass = 0.72098565
+        quatf physics:principalAxes = (-0.3582935, -0.3582935, 0.60961115, -0.6096112)
+        quatf xformOp:orient = (7.0147532e-9, 0.98703927, -4.314486e-8, -0.16047885)
+        double3 xformOp:translate = (0.7096147537231445, 0.36000001430511475, -0.2140166014432907)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.49000000953674316
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.24500000476837158)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_2"
+        {
+            uniform token axis = "Z"
+            double height = 0.367000013589859
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.6486401, 0, 0.7610953, 0)
+            double3 xformOp:translate = (0.18119999766349792, 0, -0.029100000858306885)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_3"
+        {
+            uniform token axis = "Z"
+            double height = 0.6570000052452087
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.28786463, 0, 0.9576712, 0)
+            double3 xformOp:translate = (0.181099995970726, 0, 0.2159000039100647)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Sphere "foot" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </strandbeest/materials/foot>
+            double radius = 0.019999999552965164
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.49000000953674316)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairp0_36_leg2_bar_b" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (-0.08840051, 0, 0.28060743)
+        float3 physics:diagonalInertia = (0.0069300933, 0.017431574, 0.023685634)
+        float physics:mass = 0.65431595
+        quatf physics:principalAxes = (-0.4951285, -0.4951285, 0.5048246, -0.5048246)
+        quatf xformOp:orient = (1.5299511e-8, -0.9367452, 4.0946436e-8, -0.350012)
+        double3 xformOp:translate = (0.41519275307655334, 0.36000001430511475, 0.4136217534542084)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.5580000281333923
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.27900001406669617)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_2"
+        {
+            uniform token axis = "Z"
+            double height = 0.4009999930858612
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (-0.4059301, 0, 0.91390413, 0)
+            double3 xformOp:translate = (-0.14880000054836273, 0, 0.4235999882221222)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_3"
+        {
+            uniform token axis = "Z"
+            double height = 0.41499999165534973
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.92106104, 0, -0.3894183, 0)
+            double3 xformOp:translate = (-0.14890000224113464, 0, 0.1446000039577484)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairp0_36_leg2_bar_f" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.197)
+        float3 physics:diagonalInertia = (0.0001938554, 0.0025241424, 0.0025241424)
+        float physics:mass = 0.1876277
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (-1.761973e-8, 0.9151593, -4.0002885e-8, 0.40309244)
+        double3 xformOp:translate = (0.7810980081558228, 0.36000001430511475, -0.007658841088414192)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.39399999380111694
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.19699999690055847)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairp0_12_leg1_bar_j" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.25)
+        float3 physics:diagonalInertia = (0.0002460094, 0.005083551, 0.005083551)
+        float physics:mass = 0.23810624
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (0.95426506, 0, -0.29896194, 0)
+        double3 xformOp:translate = (-0.12990380823612213, 0.11999999731779099, 0.003000000026077032)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.5
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.25)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairp0_12_leg1_bar_k" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.3095)
+        float3 physics:diagonalInertia = (0.00030455965, 0.009564486, 0.009564486)
+        float physics:mass = 0.29477552
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (0.5698279, 0, -0.82176405, 0)
+        double3 xformOp:translate = (-0.12990380823612213, 0.11999999731779099, 0.003000000026077032)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.6190000176429749
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.3095000088214874)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairp0_12_leg1_bar_c" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.1965)
+        float3 physics:diagonalInertia = (0.00019336339, 0.002505462, 0.002505462)
+        float physics:mass = 0.18715149
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (0.8787979, 0, 0.47719416, 0)
+        double3 xformOp:translate = (-0.7096147537231445, 0.11999999731779099, -0.2140166014432907)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.3930000066757202
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.1965000033378601)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairp0_12_leg1_bar_g" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0.12251195, 0, 0.16592906)
+        float3 physics:diagonalInertia = (0.006252662, 0.026815405, 0.03232315)
+        float physics:mass = 0.72098565
+        quatf physics:principalAxes = (-0.3582935, -0.3582935, 0.60961115, -0.6096112)
+        quatf xformOp:orient = (-0.16047885, 0, -0.98703927, 0)
+        double3 xformOp:translate = (-0.7096147537231445, 0.11999999731779099, -0.2140166014432907)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.49000000953674316
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.24500000476837158)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_2"
+        {
+            uniform token axis = "Z"
+            double height = 0.367000013589859
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.6486401, 0, 0.7610953, 0)
+            double3 xformOp:translate = (0.18119999766349792, 0, -0.029100000858306885)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_3"
+        {
+            uniform token axis = "Z"
+            double height = 0.6570000052452087
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.28786463, 0, 0.9576712, 0)
+            double3 xformOp:translate = (0.181099995970726, 0, 0.2159000039100647)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Sphere "foot" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </strandbeest/materials/foot>
+            double radius = 0.019999999552965164
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.49000000953674316)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairp0_12_leg1_bar_b" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (-0.08840051, 0, 0.28060743)
+        float3 physics:diagonalInertia = (0.0069300933, 0.017431574, 0.023685634)
+        float physics:mass = 0.65431595
+        quatf physics:principalAxes = (-0.4951285, -0.4951285, 0.5048246, -0.5048246)
+        quatf xformOp:orient = (-0.350012, 0, 0.9367452, 0)
+        double3 xformOp:translate = (-0.41519275307655334, 0.11999999731779099, 0.4136217534542084)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.5580000281333923
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.27900001406669617)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_2"
+        {
+            uniform token axis = "Z"
+            double height = 0.4009999930858612
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (-0.4059301, 0, 0.91390413, 0)
+            double3 xformOp:translate = (-0.14880000054836273, 0, 0.4235999882221222)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_3"
+        {
+            uniform token axis = "Z"
+            double height = 0.41499999165534973
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.92106104, 0, -0.3894183, 0)
+            double3 xformOp:translate = (-0.14890000224113464, 0, 0.1446000039577484)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairp0_12_leg1_bar_f" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.197)
+        float3 physics:diagonalInertia = (0.0001938554, 0.0025241424, 0.0025241424)
+        float physics:mass = 0.1876277
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (0.40309244, 0, -0.9151593, 0)
+        double3 xformOp:translate = (-0.7810980081558228, 0.11999999731779099, -0.007658841088414192)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.39399999380111694
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.19699999690055847)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairp0_12_leg2_bar_j" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.25)
+        float3 physics:diagonalInertia = (0.0002460094, 0.005083551, 0.005083551)
+        float physics:mass = 0.23810624
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (-4.0834184e-8, 0.35680938, -1.5596633e-8, 0.9341772)
+        double3 xformOp:translate = (-0.12990380823612213, 0.11999999731779099, 0.003000000026077032)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.5
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.25)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairp0_12_leg2_bar_k" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.3095)
+        float3 physics:diagonalInertia = (0.00030455965, 0.009564486, 0.009564486)
+        float physics:mass = 0.29477552
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (-1.8609452e-8, 0.90484804, -3.9552162e-8, 0.42573464)
+        double3 xformOp:translate = (-0.12990380823612213, 0.11999999731779099, 0.003000000026077032)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.6190000176429749
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.3095000088214874)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairp0_12_leg2_bar_c" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.1965)
+        float3 physics:diagonalInertia = (0.00019336339, 0.002505462, 0.002505462)
+        float physics:mass = 0.18715149
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (-4.3672788e-8, 0.042015497, -1.8365557e-9, 0.99911696)
+        double3 xformOp:translate = (0.3470049798488617, 0.11999999731779099, -0.3916124701499939)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.3930000066757202
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.1965000033378601)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairp0_12_leg2_bar_g" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0.12251195, 0, 0.16592906)
+        float3 physics:diagonalInertia = (0.006252662, 0.026815405, 0.03232315)
+        float physics:mass = 0.72098565
+        quatf physics:principalAxes = (-0.3582935, -0.3582935, 0.60961115, -0.6096112)
+        quatf xformOp:orient = (-8.986189e-9, 0.9786403, -4.2777728e-8, 0.20558003)
+        double3 xformOp:translate = (0.3470049798488617, 0.11999999731779099, -0.3916124701499939)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.49000000953674316
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.24500000476837158)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_2"
+        {
+            uniform token axis = "Z"
+            double height = 0.367000013589859
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.6486401, 0, 0.7610953, 0)
+            double3 xformOp:translate = (0.18119999766349792, 0, -0.029100000858306885)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_3"
+        {
+            uniform token axis = "Z"
+            double height = 0.6570000052452087
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.28786463, 0, 0.9576712, 0)
+            double3 xformOp:translate = (0.181099995970726, 0, 0.2159000039100647)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Sphere "foot" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </strandbeest/materials/foot>
+            double radius = 0.019999999552965164
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.49000000953674316)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairp0_12_leg2_bar_b" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (-0.08840051, 0, 0.28060743)
+        float3 physics:diagonalInertia = (0.0069300933, 0.017431574, 0.023685634)
+        float physics:mass = 0.65431595
+        quatf physics:principalAxes = (-0.4951285, -0.4951285, 0.5048246, -0.5048246)
+        quatf xformOp:orient = (-2.5387633e-8, 0.8140453, -3.558305e-8, 0.58080137)
+        double3 xformOp:translate = (0.20341938734054565, 0.11999999731779099, 0.3756870627403259)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.5580000281333923
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.27900001406669617)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_2"
+        {
+            uniform token axis = "Z"
+            double height = 0.4009999930858612
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (-0.4059301, 0, 0.91390413, 0)
+            double3 xformOp:translate = (-0.14880000054836273, 0, 0.4235999882221222)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_3"
+        {
+            uniform token axis = "Z"
+            double height = 0.41499999165534973
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.92106104, 0, -0.3894183, 0)
+            double3 xformOp:translate = (-0.14890000224113464, 0, 0.1446000039577484)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairp0_12_leg2_bar_f" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.197)
+        float3 physics:diagonalInertia = (0.0001938554, 0.0025241424, 0.0025241424)
+        float physics:mass = 0.1876277
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (-4.2193484e-9, -0.99533033, 4.350727e-8, 0.09652744)
+        double3 xformOp:translate = (0.731062650680542, 0.11999999731779099, 0.19414760172367096)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.39399999380111694
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.19699999690055847)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairn0_12_leg1_bar_j" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.25)
+        float3 physics:diagonalInertia = (0.0002460094, 0.005083551, 0.005083551)
+        float physics:mass = 0.23810624
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (0.86858267, 0, -0.49554428, 0)
+        double3 xformOp:translate = (0.12990380823612213, -0.11999999731779099, 0.15299999713897705)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.5
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.25)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairn0_12_leg1_bar_k" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.3095)
+        float3 physics:diagonalInertia = (0.00030455965, 0.009564486, 0.009564486)
+        float physics:mass = 0.29477552
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (0.29477796, 0, -0.95556575, 0)
+        double3 xformOp:translate = (0.12990380823612213, -0.11999999731779099, 0.15299999713897705)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.6190000176429749
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.3095000088214874)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairn0_12_leg1_bar_c" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.1965)
+        float3 physics:diagonalInertia = (0.00019336339, 0.002505462, 0.002505462)
+        float physics:mass = 0.18715149
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (0.9777585, 0, -0.20973392, 0)
+        double3 xformOp:translate = (-0.2188156694173813, -0.11999999731779099, -0.35842519998550415)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.3930000066757202
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.1965000033378601)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairn0_12_leg1_bar_g" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0.12251195, 0, 0.16592906)
+        float3 physics:diagonalInertia = (0.006252662, 0.026815405, 0.03232315)
+        float physics:mass = 0.72098565
+        quatf physics:principalAxes = (-0.3582935, -0.3582935, 0.60961115, -0.6096112)
+        quatf xformOp:orient = (0.0918586, 0, -0.99577206, 0)
+        double3 xformOp:translate = (-0.2188156694173813, -0.11999999731779099, -0.35842519998550415)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.49000000953674316
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.24500000476837158)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_2"
+        {
+            uniform token axis = "Z"
+            double height = 0.367000013589859
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.6486401, 0, 0.7610953, 0)
+            double3 xformOp:translate = (0.18119999766349792, 0, -0.029100000858306885)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_3"
+        {
+            uniform token axis = "Z"
+            double height = 0.6570000052452087
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.28786463, 0, 0.9576712, 0)
+            double3 xformOp:translate = (0.181099995970726, 0, 0.2159000039100647)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Sphere "foot" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </strandbeest/materials/foot>
+            double radius = 0.019999999552965164
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.49000000953674316)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairn0_12_leg1_bar_b" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (-0.08840051, 0, 0.28060743)
+        float3 physics:diagonalInertia = (0.0069300933, 0.017431574, 0.023685634)
+        float physics:mass = 0.65431595
+        quatf physics:principalAxes = (-0.4951285, -0.4951285, 0.5048246, -0.5048246)
+        quatf xformOp:orient = (0.47622284, 0, -0.8793246, 0)
+        double3 xformOp:translate = (-0.30051735043525696, -0.11999999731779099, 0.4074358642101288)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.5580000281333923
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.27900001406669617)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_2"
+        {
+            uniform token axis = "Z"
+            double height = 0.4009999930858612
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (-0.4059301, 0, 0.91390413, 0)
+            double3 xformOp:translate = (-0.14880000054836273, 0, 0.4235999882221222)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_3"
+        {
+            uniform token axis = "Z"
+            double height = 0.41499999165534973
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.92106104, 0, -0.3894183, 0)
+            double3 xformOp:translate = (-0.14890000224113464, 0, 0.1446000039577484)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairn0_12_leg1_bar_f" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.197)
+        float3 physics:diagonalInertia = (0.0001938554, 0.0025241424, 0.0025241424)
+        float physics:mass = 0.1876277
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (0.2679087, 0, 0.9634443, 0)
+        double3 xformOp:translate = (-0.7678473591804504, -0.11999999731779099, 0.10253150016069412)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.39399999380111694
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.19699999690055847)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairn0_12_leg2_bar_j" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.25)
+        float3 physics:diagonalInertia = (0.0002460094, 0.005083551, 0.005083551)
+        float physics:mass = 0.23810624
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (-3.6786997e-8, 0.5401194, -2.3609369e-8, 0.8415884)
+        double3 xformOp:translate = (0.12990380823612213, -0.11999999731779099, 0.15299999713897705)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.5
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.25)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairn0_12_leg2_bar_k" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.3095)
+        float3 physics:diagonalInertia = (0.00030455965, 0.009564486, 0.009564486)
+        float physics:mass = 0.29477552
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (-1.0814768e-8, 0.9689101, -4.2352404e-8, 0.24741304)
+        double3 xformOp:translate = (0.12990380823612213, -0.11999999731779099, 0.15299999713897705)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.6190000176429749
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.3095000088214874)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairn0_12_leg2_bar_c" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.1965)
+        float3 physics:diagonalInertia = (0.00019336339, 0.002505462, 0.002505462)
+        float physics:mass = 0.18715149
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (-4.3633964e-8, -0.059492633, 2.6005056e-9, 0.9982287)
+        double3 xformOp:translate = (0.4266783893108368, -0.11999999731779099, -0.390218049287796)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.3930000066757202
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.1965000033378601)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairn0_12_leg2_bar_g" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0.12251195, 0, 0.16592906)
+        float3 physics:diagonalInertia = (0.006252662, 0.026815405, 0.03232315)
+        float physics:mass = 0.72098565
+        quatf physics:principalAxes = (-0.3582935, -0.3582935, 0.60961115, -0.6096112)
+        quatf xformOp:orient = (1.42755106e-8, 0.9451676, -4.131459e-8, -0.32658562)
+        double3 xformOp:translate = (0.4266783893108368, -0.11999999731779099, -0.390218049287796)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.49000000953674316
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.24500000476837158)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_2"
+        {
+            uniform token axis = "Z"
+            double height = 0.367000013589859
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.6486401, 0, 0.7610953, 0)
+            double3 xformOp:translate = (0.18119999766349792, 0, -0.029100000858306885)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_3"
+        {
+            uniform token axis = "Z"
+            double height = 0.6570000052452087
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.28786463, 0, 0.9576712, 0)
+            double3 xformOp:translate = (0.181099995970726, 0, 0.2159000039100647)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Sphere "foot" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </strandbeest/materials/foot>
+            double radius = 0.019999999552965164
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.49000000953674316)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairn0_12_leg2_bar_b" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (-0.08840051, 0, 0.28060743)
+        float3 physics:diagonalInertia = (0.0069300933, 0.017431574, 0.023685634)
+        float physics:mass = 0.65431595
+        quatf physics:principalAxes = (-0.4951285, -0.4951285, 0.5048246, -0.5048246)
+        quatf xformOp:orient = (6.2086785e-9, -0.9898612, 4.326821e-8, -0.142038)
+        double3 xformOp:translate = (0.58446204662323, -0.11999999731779099, 0.3612710237503052)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.5580000281333923
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.27900001406669617)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_2"
+        {
+            uniform token axis = "Z"
+            double height = 0.4009999930858612
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (-0.4059301, 0, 0.91390413, 0)
+            double3 xformOp:translate = (-0.14880000054836273, 0, 0.4235999882221222)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_3"
+        {
+            uniform token axis = "Z"
+            double height = 0.41499999165534973
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.92106104, 0, -0.3894183, 0)
+            double3 xformOp:translate = (-0.14890000224113464, 0, 0.1446000039577484)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairn0_12_leg2_bar_f" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.197)
+        float3 physics:diagonalInertia = (0.0001938554, 0.0025241424, 0.0025241424)
+        float physics:mass = 0.1876277
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (-3.5133274e-10, 0.9999677, -4.3709978e-8, 0.008037556)
+        double3 xformOp:translate = (0.741369366645813, -0.11999999731779099, -0.17421388626098633)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.39399999380111694
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.19699999690055847)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairn0_36_leg1_bar_j" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.25)
+        float3 physics:diagonalInertia = (0.0002460094, 0.005083551, 0.005083551)
+        float physics:mass = 0.23810624
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (0.9758055, 0, -0.21864018, 0)
+        double3 xformOp:translate = (1.8369702788777518e-17, -0.36000001430511475, -0.07199999690055847)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.5
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.25)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairn0_36_leg1_bar_k" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.3095)
+        float3 physics:diagonalInertia = (0.00030455965, 0.009564486, 0.009564486)
+        float physics:mass = 0.29477552
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (0.52191377, 0, -0.85299826, 0)
+        double3 xformOp:translate = (1.8369702788777518e-17, -0.36000001430511475, -0.07199999690055847)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.6190000176429749
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.3095000088214874)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairn0_36_leg1_bar_c" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.1965)
+        float3 physics:diagonalInertia = (0.00019336339, 0.002505462, 0.002505462)
+        float physics:mass = 0.18715149
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (0.97472924, 0, 0.22338961, 0)
+        double3 xformOp:translate = (-0.5511471033096313, -0.36000001430511475, -0.35377630591392517)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.3930000066757202
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.1965000033378601)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairn0_36_leg1_bar_g" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0.12251195, 0, 0.16592906)
+        float3 physics:diagonalInertia = (0.006252662, 0.026815405, 0.03232315)
+        float physics:mass = 0.72098565
+        quatf physics:principalAxes = (-0.3582935, -0.3582935, 0.60961115, -0.6096112)
+        quatf xformOp:orient = (0.1610974, 0, -0.98693854, 0)
+        double3 xformOp:translate = (-0.5511471033096313, -0.36000001430511475, -0.35377630591392517)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.49000000953674316
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.24500000476837158)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_2"
+        {
+            uniform token axis = "Z"
+            double height = 0.367000013589859
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.6486401, 0, 0.7610953, 0)
+            double3 xformOp:translate = (0.18119999766349792, 0, -0.029100000858306885)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_3"
+        {
+            uniform token axis = "Z"
+            double height = 0.6570000052452087
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.28786463, 0, 0.9576712, 0)
+            double3 xformOp:translate = (0.181099995970726, 0, 0.2159000039100647)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Sphere "foot" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </strandbeest/materials/foot>
+            double radius = 0.019999999552965164
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.49000000953674316)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairn0_36_leg1_bar_b" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (-0.08840051, 0, 0.28060743)
+        float3 physics:diagonalInertia = (0.0069300933, 0.017431574, 0.023685634)
+        float physics:mass = 0.65431595
+        quatf physics:principalAxes = (-0.4951285, -0.4951285, 0.5048246, -0.5048246)
+        quatf xformOp:orient = (0.57005715, 0, -0.8216051, 0)
+        double3 xformOp:translate = (-0.2133502960205078, -0.36000001430511475, 0.3801964819431305)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.5580000281333923
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.27900001406669617)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_2"
+        {
+            uniform token axis = "Z"
+            double height = 0.4009999930858612
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (-0.4059301, 0, 0.91390413, 0)
+            double3 xformOp:translate = (-0.14880000054836273, 0, 0.4235999882221222)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_3"
+        {
+            uniform token axis = "Z"
+            double height = 0.41499999165534973
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.92106104, 0, -0.3894183, 0)
+            double3 xformOp:translate = (-0.14890000224113464, 0, 0.1446000039577484)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairn0_36_leg1_bar_f" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.197)
+        float3 physics:diagonalInertia = (0.0001938554, 0.0025241424, 0.0025241424)
+        float physics:mass = 0.1876277
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (0.1808874, 0, -0.9835038, 0)
+        double3 xformOp:translate = (-0.7360420823097229, -0.36000001430511475, 0.1848575472831726)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.39399999380111694
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.19699999690055847)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairn0_36_leg2_bar_j" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.25)
+        float3 physics:diagonalInertia = (0.0002460094, 0.005083551, 0.005083551)
+        float physics:mass = 0.23810624
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (-4.2653813e-8, 0.21864018, -9.557065e-9, 0.9758055)
+        double3 xformOp:translate = (1.8369702788777518e-17, -0.36000001430511475, -0.07199999690055847)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.5
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.25)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairn0_36_leg2_bar_k" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.3095)
+        float3 physics:diagonalInertia = (0.00030455965, 0.009564486, 0.009564486)
+        float physics:mass = 0.29477552
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (-2.2813575e-8, 0.85299826, -3.7285737e-8, 0.52191377)
+        double3 xformOp:translate = (1.8369702788777518e-17, -0.36000001430511475, -0.07199999690055847)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.6190000176429749
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.3095000088214874)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairn0_36_leg2_bar_c" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.1965)
+        float3 physics:diagonalInertia = (0.00019336339, 0.002505462, 0.002505462)
+        float physics:mass = 0.18715149
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (-4.2606768e-8, -0.22338961, 9.76467e-9, 0.97472924)
+        double3 xformOp:translate = (0.5511471033096313, -0.36000001430511475, -0.35377630591392517)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.3930000066757202
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.1965000033378601)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairn0_36_leg2_bar_g" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0.12251195, 0, 0.16592906)
+        float3 physics:diagonalInertia = (0.006252662, 0.026815405, 0.03232315)
+        float physics:mass = 0.72098565
+        quatf physics:principalAxes = (-0.3582935, -0.3582935, 0.60961115, -0.6096112)
+        quatf xformOp:orient = (-7.041791e-9, 0.98693854, -4.3140453e-8, 0.1610974)
+        double3 xformOp:translate = (0.5511471033096313, -0.36000001430511475, -0.35377630591392517)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.49000000953674316
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.24500000476837158)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_2"
+        {
+            uniform token axis = "Z"
+            double height = 0.367000013589859
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.6486401, 0, 0.7610953, 0)
+            double3 xformOp:translate = (0.18119999766349792, 0, -0.029100000858306885)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_3"
+        {
+            uniform token axis = "Z"
+            double height = 0.6570000052452087
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.28786463, 0, 0.9576712, 0)
+            double3 xformOp:translate = (0.181099995970726, 0, 0.2159000039100647)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Sphere "foot" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </strandbeest/materials/foot>
+            double radius = 0.019999999552965164
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.49000000953674316)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairn0_36_leg2_bar_b" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (-0.08840051, 0, 0.28060743)
+        float3 physics:diagonalInertia = (0.0069300933, 0.017431574, 0.023685634)
+        float physics:mass = 0.65431595
+        quatf physics:principalAxes = (-0.4951285, -0.4951285, 0.5048246, -0.5048246)
+        quatf xformOp:orient = (-2.491799e-8, 0.8216051, -3.5913498e-8, 0.57005715)
+        double3 xformOp:translate = (0.2133502960205078, -0.36000001430511475, 0.3801964819431305)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.5580000281333923
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.27900001406669617)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_2"
+        {
+            uniform token axis = "Z"
+            double height = 0.4009999930858612
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (-0.4059301, 0, 0.91390413, 0)
+            double3 xformOp:translate = (-0.14880000054836273, 0, 0.4235999882221222)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_3"
+        {
+            uniform token axis = "Z"
+            double height = 0.41499999165534973
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.92106104, 0, -0.3894183, 0)
+            double3 xformOp:translate = (-0.14890000224113464, 0, 0.1446000039577484)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairn0_36_leg2_bar_f" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.197)
+        float3 physics:diagonalInertia = (0.0001938554, 0.0025241424, 0.0025241424)
+        float physics:mass = 0.1876277
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (-7.90684e-9, 0.9835038, -4.299032e-8, 0.1808874)
+        double3 xformOp:translate = (0.7360420823097229, -0.36000001430511475, 0.1848575472831726)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.39399999380111694
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.19699999690055847)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairn0_60_leg1_bar_j" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.25)
+        float3 physics:diagonalInertia = (0.0002460094, 0.005083551, 0.005083551)
+        float physics:mass = 0.23810624
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (0.8415884, 0, -0.5401194, 0)
+        double3 xformOp:translate = (-0.12990380823612213, -0.6000000238418579, 0.15299999713897705)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.5
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.25)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairn0_60_leg1_bar_k" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.3095)
+        float3 physics:diagonalInertia = (0.00030455965, 0.009564486, 0.009564486)
+        float physics:mass = 0.29477552
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (0.24741304, 0, -0.9689101, 0)
+        double3 xformOp:translate = (-0.12990380823612213, -0.6000000238418579, 0.15299999713897705)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.6190000176429749
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.3095000088214874)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairn0_60_leg1_bar_c" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.1965)
+        float3 physics:diagonalInertia = (0.00019336339, 0.002505462, 0.002505462)
+        float physics:mass = 0.18715149
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (0.9982287, 0, 0.059492633, 0)
+        double3 xformOp:translate = (-0.4266783893108368, -0.6000000238418579, -0.390218049287796)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.3930000066757202
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.1965000033378601)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairn0_60_leg1_bar_g" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0.12251195, 0, 0.16592906)
+        float3 physics:diagonalInertia = (0.006252662, 0.026815405, 0.03232315)
+        float physics:mass = 0.72098565
+        quatf physics:principalAxes = (-0.3582935, -0.3582935, 0.60961115, -0.6096112)
+        quatf xformOp:orient = (-0.32658562, 0, -0.9451676, 0)
+        double3 xformOp:translate = (-0.4266783893108368, -0.6000000238418579, -0.390218049287796)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.49000000953674316
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.24500000476837158)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_2"
+        {
+            uniform token axis = "Z"
+            double height = 0.367000013589859
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.6486401, 0, 0.7610953, 0)
+            double3 xformOp:translate = (0.18119999766349792, 0, -0.029100000858306885)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_3"
+        {
+            uniform token axis = "Z"
+            double height = 0.6570000052452087
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.28786463, 0, 0.9576712, 0)
+            double3 xformOp:translate = (0.181099995970726, 0, 0.2159000039100647)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Sphere "foot" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </strandbeest/materials/foot>
+            double radius = 0.019999999552965164
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.49000000953674316)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairn0_60_leg1_bar_b" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (-0.08840051, 0, 0.28060743)
+        float3 physics:diagonalInertia = (0.0069300933, 0.017431574, 0.023685634)
+        float physics:mass = 0.65431595
+        quatf physics:principalAxes = (-0.4951285, -0.4951285, 0.5048246, -0.5048246)
+        quatf xformOp:orient = (-0.142038, 0, 0.9898612, 0)
+        double3 xformOp:translate = (-0.58446204662323, -0.6000000238418579, 0.3612710237503052)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.5580000281333923
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.27900001406669617)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_2"
+        {
+            uniform token axis = "Z"
+            double height = 0.4009999930858612
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (-0.4059301, 0, 0.91390413, 0)
+            double3 xformOp:translate = (-0.14880000054836273, 0, 0.4235999882221222)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_3"
+        {
+            uniform token axis = "Z"
+            double height = 0.41499999165534973
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.92106104, 0, -0.3894183, 0)
+            double3 xformOp:translate = (-0.14890000224113464, 0, 0.1446000039577484)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairn0_60_leg1_bar_f" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.197)
+        float3 physics:diagonalInertia = (0.0001938554, 0.0025241424, 0.0025241424)
+        float physics:mass = 0.1876277
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (0.008037556, 0, -0.9999677, 0)
+        double3 xformOp:translate = (-0.741369366645813, -0.6000000238418579, -0.17421388626098633)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.39399999380111694
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.19699999690055847)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairn0_60_leg2_bar_j" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.25)
+        float3 physics:diagonalInertia = (0.0002460094, 0.005083551, 0.005083551)
+        float physics:mass = 0.23810624
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (-3.7966956e-8, 0.49554428, -2.1660929e-8, 0.86858267)
+        double3 xformOp:translate = (-0.12990380823612213, -0.6000000238418579, 0.15299999713897705)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.5
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.25)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairn0_60_leg2_bar_k" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.3095)
+        float3 physics:diagonalInertia = (0.00030455965, 0.009564486, 0.009564486)
+        float physics:mass = 0.29477552
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (-1.2885154e-8, 0.95556575, -4.1769106e-8, 0.29477796)
+        double3 xformOp:translate = (-0.12990380823612213, -0.6000000238418579, 0.15299999713897705)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.6190000176429749
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.3095000088214874)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairn0_60_leg2_bar_c" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.1965)
+        float3 physics:diagonalInertia = (0.00019336339, 0.002505462, 0.002505462)
+        float physics:mass = 0.18715149
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (-4.273918e-8, 0.20973392, -9.167761e-9, 0.9777585)
+        double3 xformOp:translate = (0.2188156694173813, -0.6000000238418579, -0.35842519998550415)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.3930000066757202
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.1965000033378601)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairn0_60_leg2_bar_g" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0.12251195, 0, 0.16592906)
+        float3 physics:diagonalInertia = (0.006252662, 0.026815405, 0.03232315)
+        float physics:mass = 0.72098565
+        quatf physics:principalAxes = (-0.3582935, -0.3582935, 0.60961115, -0.6096112)
+        quatf xformOp:orient = (-4.0152672e-9, 0.99577206, -4.352658e-8, 0.0918586)
+        double3 xformOp:translate = (0.2188156694173813, -0.6000000238418579, -0.35842519998550415)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.49000000953674316
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.24500000476837158)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_2"
+        {
+            uniform token axis = "Z"
+            double height = 0.367000013589859
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.6486401, 0, 0.7610953, 0)
+            double3 xformOp:translate = (0.18119999766349792, 0, -0.029100000858306885)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_3"
+        {
+            uniform token axis = "Z"
+            double height = 0.6570000052452087
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.28786463, 0, 0.9576712, 0)
+            double3 xformOp:translate = (0.181099995970726, 0, 0.2159000039100647)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Sphere "foot" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </strandbeest/materials/foot>
+            double radius = 0.019999999552965164
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.49000000953674316)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairn0_60_leg2_bar_b" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (-0.08840051, 0, 0.28060743)
+        float3 physics:diagonalInertia = (0.0069300933, 0.017431574, 0.023685634)
+        float physics:mass = 0.65431595
+        quatf physics:principalAxes = (-0.4951285, -0.4951285, 0.5048246, -0.5048246)
+        quatf xformOp:orient = (-2.0816362e-8, 0.8793246, -3.84365e-8, 0.47622284)
+        double3 xformOp:translate = (0.30051735043525696, -0.6000000238418579, 0.4074358642101288)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.5580000281333923
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.27900001406669617)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_2"
+        {
+            uniform token axis = "Z"
+            double height = 0.4009999930858612
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (-0.4059301, 0, 0.91390413, 0)
+            double3 xformOp:translate = (-0.14880000054836273, 0, 0.4235999882221222)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+
+        def Cylinder "tube_3"
+        {
+            uniform token axis = "Z"
+            double height = 0.41499999165534973
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (0.92106104, 0, -0.3894183, 0)
+            double3 xformOp:translate = (-0.14890000224113464, 0, 0.1446000039577484)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def Xform "pairn0_60_leg2_bar_f" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0, 0, 0.197)
+        float3 physics:diagonalInertia = (0.0001938554, 0.0025241424, 0.0025241424)
+        float physics:mass = 0.1876277
+        quatf physics:principalAxes = (0.7071068, 0, 0.7071068, -0)
+        quatf xformOp:orient = (-1.1710661e-8, -0.9634443, 4.2113488e-8, 0.2679087)
+        double3 xformOp:translate = (0.7678473591804504, -0.6000000238418579, 0.10253150016069412)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+        def Cylinder "tube_1"
+        {
+            uniform token axis = "Z"
+            double height = 0.39399999380111694
+            double radius = 0.009999999776482582
+            quatf xformOp:orient = (1, 0, 0, 0)
+            double3 xformOp:translate = (0, 0, 0.19699999690055847)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+        }
+    }
+
+    def "joints"
+    {
+        def PhysicsRevoluteJoint "joint_crossbar_crank"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/crossbar>
+            rel physics:body1 = </strandbeest/crank_axle>
+            point3f physics:localPos0 = (0, 0, 0.078)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            custom double state:angular:physics:position = 0
+        }
+
+        def PhysicsRevoluteJoint "pairp0_60_leg1_joint_m_j"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/crank_axle>
+            rel physics:body1 = </strandbeest/pairp0_60_leg1_bar_j>
+            point3f physics:localPos0 = (0, 0.6, 0.15)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            custom double state:angular:physics:position = -69.16595953287025
+        }
+
+        def PhysicsRevoluteJoint "pairp0_60_leg1_joint_j_k"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairp0_60_leg1_bar_j>
+            rel physics:body1 = </strandbeest/pairp0_60_leg1_bar_k>
+            point3f physics:localPos0 = (0, 0, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -103.1324
+            float physics:upperLimit = -63.025356
+            custom double state:angular:physics:position = -91.00705964384605
+        }
+
+        def PhysicsRevoluteJoint "pairp0_60_leg1_joint_k_c"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairp0_60_leg1_bar_k>
+            rel physics:body1 = </strandbeest/pairp0_60_leg1_bar_c>
+            point3f physics:localPos0 = (0, 0, 0.619)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = 90
+            float physics:upperLimit = 180
+            custom double state:angular:physics:position = 134.53465188108254
+        }
+
+        def PhysicsRevoluteJoint "pairp0_60_leg1_joint_k_g"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairp0_60_leg1_bar_k>
+            rel physics:body1 = </strandbeest/pairp0_60_leg1_bar_g>
+            point3f physics:localPos0 = (0, 0, 0.619)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -114.59156
+            float physics:upperLimit = -2.864789
+            custom double state:angular:physics:position = -35.54977471280884
+        }
+
+        def PhysicsRevoluteJoint "pairp0_60_leg1_joint_j_b"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairp0_60_leg1_bar_j>
+            rel physics:body1 = </strandbeest/pairp0_60_leg1_bar_b>
+            point3f physics:localPos0 = (0, 0, 0.5)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -108.861984
+            float physics:upperLimit = -57.29578
+            custom double state:angular:physics:position = -77.1357824694059
+        }
+
+        def PhysicsRevoluteJoint "pairp0_60_leg1_joint_b_f"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairp0_60_leg1_bar_b>
+            rel physics:body1 = </strandbeest/pairp0_60_leg1_bar_f>
+            point3f physics:localPos0 = (0, 0, 0.558)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -97.402824
+            float physics:upperLimit = 22.918312
+            custom double state:angular:physics:position = -64.59764818694885
+        }
+
+        def PhysicsRevoluteJoint "pairp0_60_leg2_joint_m_j"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/crank_axle>
+            rel physics:body1 = </strandbeest/pairp0_60_leg2_bar_j>
+            point3f physics:localPos0 = (0, 0.6, 0.15)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (-4.371139e-8, 0, 0, 1)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            custom double state:angular:physics:position = -69.16595953287025
+        }
+
+        def PhysicsRevoluteJoint "pairp0_60_leg2_joint_j_k"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairp0_60_leg2_bar_j>
+            rel physics:body1 = </strandbeest/pairp0_60_leg2_bar_k>
+            point3f physics:localPos0 = (0, 0, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -103.1324
+            float physics:upperLimit = -63.025356
+            custom double state:angular:physics:position = -91.00705964384605
+        }
+
+        def PhysicsRevoluteJoint "pairp0_60_leg2_joint_k_c"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairp0_60_leg2_bar_k>
+            rel physics:body1 = </strandbeest/pairp0_60_leg2_bar_c>
+            point3f physics:localPos0 = (0, 0, 0.619)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = 90
+            float physics:upperLimit = 180
+            custom double state:angular:physics:position = 134.53465188108254
+        }
+
+        def PhysicsRevoluteJoint "pairp0_60_leg2_joint_k_g"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairp0_60_leg2_bar_k>
+            rel physics:body1 = </strandbeest/pairp0_60_leg2_bar_g>
+            point3f physics:localPos0 = (0, 0, 0.619)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -114.59156
+            float physics:upperLimit = -2.864789
+            custom double state:angular:physics:position = -35.54977471280884
+        }
+
+        def PhysicsRevoluteJoint "pairp0_60_leg2_joint_j_b"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairp0_60_leg2_bar_j>
+            rel physics:body1 = </strandbeest/pairp0_60_leg2_bar_b>
+            point3f physics:localPos0 = (0, 0, 0.5)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -108.861984
+            float physics:upperLimit = -57.29578
+            custom double state:angular:physics:position = -77.1357824694059
+        }
+
+        def PhysicsRevoluteJoint "pairp0_60_leg2_joint_b_f"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairp0_60_leg2_bar_b>
+            rel physics:body1 = </strandbeest/pairp0_60_leg2_bar_f>
+            point3f physics:localPos0 = (0, 0, 0.558)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -97.402824
+            float physics:upperLimit = 22.918312
+            custom double state:angular:physics:position = -64.59764818694885
+        }
+
+        def PhysicsRevoluteJoint "pairp0_36_leg1_joint_m_j"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/crank_axle>
+            rel physics:body1 = </strandbeest/pairp0_36_leg1_bar_j>
+            point3f physics:localPos0 = (0.12990381, 0.36, -0.07500001)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (0.49999997, 0, 0.86602545, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            custom double state:angular:physics:position = -161.80875681802482
+        }
+
+        def PhysicsRevoluteJoint "pairp0_36_leg1_joint_j_k"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairp0_36_leg1_bar_j>
+            rel physics:body1 = </strandbeest/pairp0_36_leg1_bar_k>
+            point3f physics:localPos0 = (0, 0, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -103.1324
+            float physics:upperLimit = -63.025356
+            custom double state:angular:physics:position = -87.79689229749901
+        }
+
+        def PhysicsRevoluteJoint "pairp0_36_leg1_joint_k_c"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairp0_36_leg1_bar_k>
+            rel physics:body1 = </strandbeest/pairp0_36_leg1_bar_c>
+            point3f physics:localPos0 = (0, 0, 0.619)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = 90
+            float physics:upperLimit = 180
+            custom double state:angular:physics:position = 124.78961027133268
+        }
+
+        def PhysicsRevoluteJoint "pairp0_36_leg1_joint_k_g"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairp0_36_leg1_bar_k>
+            rel physics:body1 = </strandbeest/pairp0_36_leg1_bar_g>
+            point3f physics:localPos0 = (0, 0, 0.619)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -114.59156
+            float physics:upperLimit = -2.864789
+            custom double state:angular:physics:position = -26.66743955369121
+        }
+
+        def PhysicsRevoluteJoint "pairp0_36_leg1_joint_j_b"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairp0_36_leg1_bar_j>
+            rel physics:body1 = </strandbeest/pairp0_36_leg1_bar_b>
+            point3f physics:localPos0 = (0, 0, 0.5)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -108.861984
+            float physics:upperLimit = -57.29578
+            custom double state:angular:physics:position = -67.1773906101955
+        }
+
+        def PhysicsRevoluteJoint "pairp0_36_leg1_joint_b_f"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairp0_36_leg1_bar_b>
+            rel physics:body1 = </strandbeest/pairp0_36_leg1_bar_f>
+            point3f physics:localPos0 = (0, 0, 0.558)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -97.402824
+            float physics:upperLimit = 22.918312
+            custom double state:angular:physics:position = -82.09232724890589
+        }
+
+        def PhysicsRevoluteJoint "pairp0_36_leg2_joint_m_j"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/crank_axle>
+            rel physics:body1 = </strandbeest/pairp0_36_leg2_bar_j>
+            point3f physics:localPos0 = (0.12990381, 0.36, -0.07500001)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (-2.1855692e-8, 0.86602545, -3.7855173e-8, 0.49999997)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            custom double state:angular:physics:position = 85.20946683110367
+        }
+
+        def PhysicsRevoluteJoint "pairp0_36_leg2_joint_j_k"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairp0_36_leg2_bar_j>
+            rel physics:body1 = </strandbeest/pairp0_36_leg2_bar_k>
+            point3f physics:localPos0 = (0, 0, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -103.1324
+            float physics:upperLimit = -63.025356
+            custom double state:angular:physics:position = -75.73301004640454
+        }
+
+        def PhysicsRevoluteJoint "pairp0_36_leg2_joint_k_c"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairp0_36_leg2_bar_k>
+            rel physics:body1 = </strandbeest/pairp0_36_leg2_bar_c>
+            point3f physics:localPos0 = (0, 0, 0.619)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = 90
+            float physics:upperLimit = 180
+            custom double state:angular:physics:position = 167.52815779897176
+        }
+
+        def PhysicsRevoluteJoint "pairp0_36_leg2_joint_k_g"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairp0_36_leg2_bar_k>
+            rel physics:body1 = </strandbeest/pairp0_36_leg2_bar_g>
+            point3f physics:localPos0 = (0, 0, 0.619)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -114.59156
+            float physics:upperLimit = -2.864789
+            custom double state:angular:physics:position = -87.94584284413173
+        }
+
+        def PhysicsRevoluteJoint "pairp0_36_leg2_joint_j_b"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairp0_36_leg2_bar_j>
+            rel physics:body1 = </strandbeest/pairp0_36_leg2_bar_b>
+            point3f physics:localPos0 = (0, 0, 0.5)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -108.861984
+            float physics:upperLimit = -57.29578
+            custom double state:angular:physics:position = -104.23336294188218
+        }
+
+        def PhysicsRevoluteJoint "pairp0_36_leg2_joint_b_f"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairp0_36_leg2_bar_b>
+            rel physics:body1 = </strandbeest/pairp0_36_leg2_bar_f>
+            point3f physics:localPos0 = (0, 0, 0.558)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -97.402824
+            float physics:upperLimit = 22.918312
+            custom double state:angular:physics:position = 6.567179853427819
+        }
+
+        def PhysicsRevoluteJoint "pairp0_12_leg1_joint_m_j"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/crank_axle>
+            rel physics:body1 = </strandbeest/pairp0_12_leg1_bar_j>
+            point3f physics:localPos0 = (-0.12990382, 0.12, -0.07499999)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (-0.50000006, 0, 0.8660254, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            custom double state:angular:physics:position = 85.20946683110368
+        }
+
+        def PhysicsRevoluteJoint "pairp0_12_leg1_joint_j_k"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairp0_12_leg1_bar_j>
+            rel physics:body1 = </strandbeest/pairp0_12_leg1_bar_k>
+            point3f physics:localPos0 = (0, 0, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -103.1324
+            float physics:upperLimit = -63.025356
+            custom double state:angular:physics:position = -75.73301004640457
+        }
+
+        def PhysicsRevoluteJoint "pairp0_12_leg1_joint_k_c"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairp0_12_leg1_bar_k>
+            rel physics:body1 = </strandbeest/pairp0_12_leg1_bar_c>
+            point3f physics:localPos0 = (0, 0, 0.619)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = 90
+            float physics:upperLimit = 180
+            custom double state:angular:physics:position = 167.52815779897176
+        }
+
+        def PhysicsRevoluteJoint "pairp0_12_leg1_joint_k_g"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairp0_12_leg1_bar_k>
+            rel physics:body1 = </strandbeest/pairp0_12_leg1_bar_g>
+            point3f physics:localPos0 = (0, 0, 0.619)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -114.59156
+            float physics:upperLimit = -2.864789
+            custom double state:angular:physics:position = -87.94584284413163
+        }
+
+        def PhysicsRevoluteJoint "pairp0_12_leg1_joint_j_b"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairp0_12_leg1_bar_j>
+            rel physics:body1 = </strandbeest/pairp0_12_leg1_bar_b>
+            point3f physics:localPos0 = (0, 0, 0.5)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -108.861984
+            float physics:upperLimit = -57.29578
+            custom double state:angular:physics:position = -104.23336294188212
+        }
+
+        def PhysicsRevoluteJoint "pairp0_12_leg1_joint_b_f"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairp0_12_leg1_bar_b>
+            rel physics:body1 = </strandbeest/pairp0_12_leg1_bar_f>
+            point3f physics:localPos0 = (0, 0, 0.558)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -97.402824
+            float physics:upperLimit = 22.918312
+            custom double state:angular:physics:position = 6.567179853427769
+        }
+
+        def PhysicsRevoluteJoint "pairp0_12_leg2_joint_m_j"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/crank_axle>
+            rel physics:body1 = </strandbeest/pairp0_12_leg2_bar_j>
+            point3f physics:localPos0 = (-0.12990382, 0.12, -0.07499999)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (2.1855696e-8, 0.8660254, -3.7855173e-8, -0.50000006)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            custom double state:angular:physics:position = -161.80875681802485
+        }
+
+        def PhysicsRevoluteJoint "pairp0_12_leg2_joint_j_k"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairp0_12_leg2_bar_j>
+            rel physics:body1 = </strandbeest/pairp0_12_leg2_bar_k>
+            point3f physics:localPos0 = (0, 0, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -103.1324
+            float physics:upperLimit = -63.025356
+            custom double state:angular:physics:position = -87.79689229749903
+        }
+
+        def PhysicsRevoluteJoint "pairp0_12_leg2_joint_k_c"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairp0_12_leg2_bar_k>
+            rel physics:body1 = </strandbeest/pairp0_12_leg2_bar_c>
+            point3f physics:localPos0 = (0, 0, 0.619)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = 90
+            float physics:upperLimit = 180
+            custom double state:angular:physics:position = 124.78961027133269
+        }
+
+        def PhysicsRevoluteJoint "pairp0_12_leg2_joint_k_g"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairp0_12_leg2_bar_k>
+            rel physics:body1 = </strandbeest/pairp0_12_leg2_bar_g>
+            point3f physics:localPos0 = (0, 0, 0.619)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -114.59156
+            float physics:upperLimit = -2.864789
+            custom double state:angular:physics:position = -26.66743955369121
+        }
+
+        def PhysicsRevoluteJoint "pairp0_12_leg2_joint_j_b"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairp0_12_leg2_bar_j>
+            rel physics:body1 = </strandbeest/pairp0_12_leg2_bar_b>
+            point3f physics:localPos0 = (0, 0, 0.5)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -108.861984
+            float physics:upperLimit = -57.29578
+            custom double state:angular:physics:position = -67.1773906101955
+        }
+
+        def PhysicsRevoluteJoint "pairp0_12_leg2_joint_b_f"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairp0_12_leg2_bar_b>
+            rel physics:body1 = </strandbeest/pairp0_12_leg2_bar_f>
+            point3f physics:localPos0 = (0, 0, 0.558)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -97.402824
+            float physics:upperLimit = 22.918312
+            custom double state:angular:physics:position = -82.09232724890589
+        }
+
+        def PhysicsRevoluteJoint "pairn0_12_leg1_joint_m_j"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/crank_axle>
+            rel physics:body1 = </strandbeest/pairn0_12_leg1_bar_j>
+            point3f physics:localPos0 = (0.12990381, -0.12, 0.075)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (0.8660254, 0, 0.5, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            custom double state:angular:physics:position = -119.41129353611737
+        }
+
+        def PhysicsRevoluteJoint "pairn0_12_leg1_joint_j_k"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairn0_12_leg1_bar_j>
+            rel physics:body1 = </strandbeest/pairn0_12_leg1_bar_k>
+            point3f physics:localPos0 = (0, 0, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -103.1324
+            float physics:upperLimit = -63.025356
+            custom double state:angular:physics:position = -86.30026202103168
+        }
+
+        def PhysicsRevoluteJoint "pairn0_12_leg1_joint_k_c"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairn0_12_leg1_bar_k>
+            rel physics:body1 = </strandbeest/pairn0_12_leg1_bar_c>
+            point3f physics:localPos0 = (0, 0, 0.619)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = 90
+            float physics:upperLimit = 180
+            custom double state:angular:physics:position = 121.49803701853693
+        }
+
+        def PhysicsRevoluteJoint "pairn0_12_leg1_joint_k_g"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairn0_12_leg1_bar_k>
+            rel physics:body1 = </strandbeest/pairn0_12_leg1_bar_g>
+            point3f physics:localPos0 = (0, 0, 0.619)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -114.59156
+            float physics:upperLimit = -2.864789
+            custom double state:angular:physics:position = -23.747367333060733
+        }
+
+        def PhysicsRevoluteJoint "pairn0_12_leg1_joint_j_b"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairn0_12_leg1_bar_j>
+            rel physics:body1 = </strandbeest/pairn0_12_leg1_bar_b>
+            point3f physics:localPos0 = (0, 0, 0.5)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -108.861984
+            float physics:upperLimit = -57.29578
+            custom double state:angular:physics:position = -63.710708372336185
+        }
+
+        def PhysicsRevoluteJoint "pairn0_12_leg1_joint_b_f"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairn0_12_leg1_bar_b>
+            rel physics:body1 = </strandbeest/pairn0_12_leg1_bar_f>
+            point3f physics:localPos0 = (0, 0, 0.558)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -97.402824
+            float physics:upperLimit = 22.918312
+            custom double state:angular:physics:position = -87.95771252306007
+        }
+
+        def PhysicsRevoluteJoint "pairn0_12_leg2_joint_m_j"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/crank_axle>
+            rel physics:body1 = </strandbeest/pairn0_12_leg2_bar_j>
+            point3f physics:localPos0 = (0.12990381, -0.12, 0.075)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (-3.7855173e-8, 0.5, -2.1855694e-8, 0.8660254)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            custom double state:angular:physics:position = -5.383535117758807
+        }
+
+        def PhysicsRevoluteJoint "pairn0_12_leg2_joint_j_k"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairn0_12_leg2_bar_j>
+            rel physics:body1 = </strandbeest/pairn0_12_leg2_bar_k>
+            point3f physics:localPos0 = (0, 0, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -103.1324
+            float physics:upperLimit = -63.025356
+            custom double state:angular:physics:position = -85.96750296676562
+        }
+
+        def PhysicsRevoluteJoint "pairn0_12_leg2_joint_k_c"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairn0_12_leg2_bar_k>
+            rel physics:body1 = </strandbeest/pairn0_12_leg2_bar_c>
+            point3f physics:localPos0 = (0, 0, 0.619)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = 90
+            float physics:upperLimit = 180
+            custom double state:angular:physics:position = 158.1724196838517
+        }
+
+        def PhysicsRevoluteJoint "pairn0_12_leg2_joint_k_g"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairn0_12_leg2_bar_k>
+            rel physics:body1 = </strandbeest/pairn0_12_leg2_bar_g>
+            point3f physics:localPos0 = (0, 0, 0.619)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -114.59156
+            float physics:upperLimit = -2.864789
+            custom double state:angular:physics:position = -66.7722946745484
+        }
+
+        def PhysicsRevoluteJoint "pairn0_12_leg2_joint_j_b"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairn0_12_leg2_bar_j>
+            rel physics:body1 = </strandbeest/pairn0_12_leg2_bar_b>
+            point3f physics:localPos0 = (0, 0, 0.5)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -108.861984
+            float physics:upperLimit = -57.29578
+            custom double state:angular:physics:position = -98.28487259006273
+        }
+
+        def PhysicsRevoluteJoint "pairn0_12_leg2_joint_b_f"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairn0_12_leg2_bar_b>
+            rel physics:body1 = </strandbeest/pairn0_12_leg2_bar_f>
+            point3f physics:localPos0 = (0, 0, 0.558)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -97.402824
+            float physics:upperLimit = 22.918312
+            custom double state:angular:physics:position = -15.41055299456388
+        }
+
+        def PhysicsRevoluteJoint "pairn0_36_leg1_joint_m_j"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/crank_axle>
+            rel physics:body1 = </strandbeest/pairn0_36_leg1_bar_j>
+            point3f physics:localPos0 = (-1.3113417e-8, -0.36, -0.15)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (-4.371139e-8, 0, 1, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            custom double state:angular:physics:position = 154.74164658749436
+        }
+
+        def PhysicsRevoluteJoint "pairn0_36_leg1_joint_j_k"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairn0_36_leg1_bar_j>
+            rel physics:body1 = </strandbeest/pairn0_36_leg1_bar_k>
+            point3f physics:localPos0 = (0, 0, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -103.1324
+            float physics:upperLimit = -63.025356
+            custom double state:angular:physics:position = -91.82023007834356
+        }
+
+        def PhysicsRevoluteJoint "pairn0_36_leg1_joint_k_c"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairn0_36_leg1_bar_k>
+            rel physics:body1 = </strandbeest/pairn0_36_leg1_bar_c>
+            point3f physics:localPos0 = (0, 0, 0.619)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = 90
+            float physics:upperLimit = 180
+            custom double state:angular:physics:position = 142.89498307884932
+        }
+
+        def PhysicsRevoluteJoint "pairn0_36_leg1_joint_k_g"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairn0_36_leg1_bar_k>
+            rel physics:body1 = </strandbeest/pairn0_36_leg1_bar_g>
+            point3f physics:localPos0 = (0, 0, 0.619)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -114.59156
+            float physics:upperLimit = -2.864789
+            custom double state:angular:physics:position = -44.38022276866788
+        }
+
+        def PhysicsRevoluteJoint "pairn0_36_leg1_joint_j_b"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairn0_36_leg1_bar_j>
+            rel physics:body1 = </strandbeest/pairn0_36_leg1_bar_b>
+            point3f physics:localPos0 = (0, 0, 0.5)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -108.861984
+            float physics:upperLimit = -57.29578
+            custom double state:angular:physics:position = -85.23322857941588
+        }
+
+        def PhysicsRevoluteJoint "pairn0_36_leg1_joint_b_f"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairn0_36_leg1_bar_b>
+            rel physics:body1 = </strandbeest/pairn0_36_leg1_bar_f>
+            point3f physics:localPos0 = (0, 0, 0.558)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -97.402824
+            float physics:upperLimit = 22.918312
+            custom double state:angular:physics:position = -48.665511684747344
+        }
+
+        def PhysicsRevoluteJoint "pairn0_36_leg2_joint_m_j"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/crank_axle>
+            rel physics:body1 = </strandbeest/pairn0_36_leg2_bar_j>
+            point3f physics:localPos0 = (-1.3113417e-8, -0.36, -0.15)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1.9106855e-15, 1, -4.371139e-8, -4.371139e-8)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            custom double state:angular:physics:position = 154.74164658749436
+        }
+
+        def PhysicsRevoluteJoint "pairn0_36_leg2_joint_j_k"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairn0_36_leg2_bar_j>
+            rel physics:body1 = </strandbeest/pairn0_36_leg2_bar_k>
+            point3f physics:localPos0 = (0, 0, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -103.1324
+            float physics:upperLimit = -63.025356
+            custom double state:angular:physics:position = -91.82023007834356
+        }
+
+        def PhysicsRevoluteJoint "pairn0_36_leg2_joint_k_c"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairn0_36_leg2_bar_k>
+            rel physics:body1 = </strandbeest/pairn0_36_leg2_bar_c>
+            point3f physics:localPos0 = (0, 0, 0.619)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = 90
+            float physics:upperLimit = 180
+            custom double state:angular:physics:position = 142.89498307884932
+        }
+
+        def PhysicsRevoluteJoint "pairn0_36_leg2_joint_k_g"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairn0_36_leg2_bar_k>
+            rel physics:body1 = </strandbeest/pairn0_36_leg2_bar_g>
+            point3f physics:localPos0 = (0, 0, 0.619)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -114.59156
+            float physics:upperLimit = -2.864789
+            custom double state:angular:physics:position = -44.38022276866788
+        }
+
+        def PhysicsRevoluteJoint "pairn0_36_leg2_joint_j_b"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairn0_36_leg2_bar_j>
+            rel physics:body1 = </strandbeest/pairn0_36_leg2_bar_b>
+            point3f physics:localPos0 = (0, 0, 0.5)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -108.861984
+            float physics:upperLimit = -57.29578
+            custom double state:angular:physics:position = -85.2332285794159
+        }
+
+        def PhysicsRevoluteJoint "pairn0_36_leg2_joint_b_f"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairn0_36_leg2_bar_b>
+            rel physics:body1 = </strandbeest/pairn0_36_leg2_bar_f>
+            point3f physics:localPos0 = (0, 0, 0.558)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -97.402824
+            float physics:upperLimit = 22.918312
+            custom double state:angular:physics:position = -48.665511684747344
+        }
+
+        def PhysicsRevoluteJoint "pairn0_60_leg1_joint_m_j"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/crank_axle>
+            rel physics:body1 = </strandbeest/pairn0_60_leg1_bar_j>
+            point3f physics:localPos0 = (-0.12990382, -0.6, 0.075)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (-0.8660254, 0, 0.50000006, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            custom double state:angular:physics:position = -5.383535117758821
+        }
+
+        def PhysicsRevoluteJoint "pairn0_60_leg1_joint_j_k"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairn0_60_leg1_bar_j>
+            rel physics:body1 = </strandbeest/pairn0_60_leg1_bar_k>
+            point3f physics:localPos0 = (0, 0, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -103.1324
+            float physics:upperLimit = -63.025356
+            custom double state:angular:physics:position = -85.96750296676562
+        }
+
+        def PhysicsRevoluteJoint "pairn0_60_leg1_joint_k_c"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairn0_60_leg1_bar_k>
+            rel physics:body1 = </strandbeest/pairn0_60_leg1_bar_c>
+            point3f physics:localPos0 = (0, 0, 0.619)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = 90
+            float physics:upperLimit = 180
+            custom double state:angular:physics:position = 158.1724196838517
+        }
+
+        def PhysicsRevoluteJoint "pairn0_60_leg1_joint_k_g"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairn0_60_leg1_bar_k>
+            rel physics:body1 = </strandbeest/pairn0_60_leg1_bar_g>
+            point3f physics:localPos0 = (0, 0, 0.619)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -114.59156
+            float physics:upperLimit = -2.864789
+            custom double state:angular:physics:position = -66.7722946745484
+        }
+
+        def PhysicsRevoluteJoint "pairn0_60_leg1_joint_j_b"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairn0_60_leg1_bar_j>
+            rel physics:body1 = </strandbeest/pairn0_60_leg1_bar_b>
+            point3f physics:localPos0 = (0, 0, 0.5)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -108.861984
+            float physics:upperLimit = -57.29578
+            custom double state:angular:physics:position = -98.28487259006273
+        }
+
+        def PhysicsRevoluteJoint "pairn0_60_leg1_joint_b_f"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairn0_60_leg1_bar_b>
+            rel physics:body1 = </strandbeest/pairn0_60_leg1_bar_f>
+            point3f physics:localPos0 = (0, 0, 0.558)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -97.402824
+            float physics:upperLimit = 22.918312
+            custom double state:angular:physics:position = -15.41055299456388
+        }
+
+        def PhysicsRevoluteJoint "pairn0_60_leg2_joint_m_j"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/crank_axle>
+            rel physics:body1 = </strandbeest/pairn0_60_leg2_bar_j>
+            point3f physics:localPos0 = (-0.12990382, -0.6, 0.075)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (3.7855173e-8, 0.50000006, -2.1855696e-8, -0.8660254)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            custom double state:angular:physics:position = -119.41129353611736
+        }
+
+        def PhysicsRevoluteJoint "pairn0_60_leg2_joint_j_k"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairn0_60_leg2_bar_j>
+            rel physics:body1 = </strandbeest/pairn0_60_leg2_bar_k>
+            point3f physics:localPos0 = (0, 0, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -103.1324
+            float physics:upperLimit = -63.025356
+            custom double state:angular:physics:position = -86.30026202103168
+        }
+
+        def PhysicsRevoluteJoint "pairn0_60_leg2_joint_k_c"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairn0_60_leg2_bar_k>
+            rel physics:body1 = </strandbeest/pairn0_60_leg2_bar_c>
+            point3f physics:localPos0 = (0, 0, 0.619)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = 90
+            float physics:upperLimit = 180
+            custom double state:angular:physics:position = 121.49803701853693
+        }
+
+        def PhysicsRevoluteJoint "pairn0_60_leg2_joint_k_g"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairn0_60_leg2_bar_k>
+            rel physics:body1 = </strandbeest/pairn0_60_leg2_bar_g>
+            point3f physics:localPos0 = (0, 0, 0.619)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -114.59156
+            float physics:upperLimit = -2.864789
+            custom double state:angular:physics:position = -23.747367333060733
+        }
+
+        def PhysicsRevoluteJoint "pairn0_60_leg2_joint_j_b"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairn0_60_leg2_bar_j>
+            rel physics:body1 = </strandbeest/pairn0_60_leg2_bar_b>
+            point3f physics:localPos0 = (0, 0, 0.5)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -108.861984
+            float physics:upperLimit = -57.29578
+            custom double state:angular:physics:position = -63.710708372336185
+        }
+
+        def PhysicsRevoluteJoint "pairn0_60_leg2_joint_b_f"
+        {
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </strandbeest/pairn0_60_leg2_bar_b>
+            rel physics:body1 = </strandbeest/pairn0_60_leg2_bar_f>
+            point3f physics:localPos0 = (0, 0, 0.558)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -97.402824
+            float physics:upperLimit = 22.918312
+            custom double state:angular:physics:position = -87.95771252306007
+        }
+
+        def PhysicsSphericalJoint "closure00"
+        {
+            rel physics:body0 = </strandbeest/pairp0_60_leg1_bar_f>
+            rel physics:body1 = </strandbeest/pairp0_60_leg1_bar_g>
+            uniform bool physics:excludeFromArticulation = 1
+            point3f physics:localPos0 = (0, 0, 0.394)
+            point3f physics:localPos1 = (0.3624, 0, -0.0582)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsSphericalJoint "closure01"
+        {
+            rel physics:body0 = </strandbeest/pairp0_60_leg1_bar_b>
+            rel physics:body1 = </strandbeest/pairp0_60_leg1_bar_c>
+            uniform bool physics:excludeFromArticulation = 1
+            point3f physics:localPos0 = (-0.2978, 0, 0.2892)
+            point3f physics:localPos1 = (0, 0, 0.393)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsSphericalJoint "closure02"
+        {
+            rel physics:body0 = </strandbeest/crossbar>
+            rel physics:body1 = </strandbeest/pairp0_60_leg1_bar_c>
+            uniform bool physics:excludeFromArticulation = 1
+            point3f physics:localPos0 = (-0.38, 0.6, 0)
+            point3f physics:localPos1 = (0, 0, 0.393)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsSphericalJoint "closure03"
+        {
+            rel physics:body0 = </strandbeest/pairp0_60_leg2_bar_f>
+            rel physics:body1 = </strandbeest/pairp0_60_leg2_bar_g>
+            uniform bool physics:excludeFromArticulation = 1
+            point3f physics:localPos0 = (0, 0, 0.394)
+            point3f physics:localPos1 = (0.3624, 0, -0.0582)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsSphericalJoint "closure04"
+        {
+            rel physics:body0 = </strandbeest/pairp0_60_leg2_bar_b>
+            rel physics:body1 = </strandbeest/pairp0_60_leg2_bar_c>
+            uniform bool physics:excludeFromArticulation = 1
+            point3f physics:localPos0 = (-0.2978, 0, 0.2892)
+            point3f physics:localPos1 = (0, 0, 0.393)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsSphericalJoint "closure05"
+        {
+            rel physics:body0 = </strandbeest/crossbar>
+            rel physics:body1 = </strandbeest/pairp0_60_leg2_bar_c>
+            uniform bool physics:excludeFromArticulation = 1
+            point3f physics:localPos0 = (0.38, 0.6, 0)
+            point3f physics:localPos1 = (0, 0, 0.393)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsSphericalJoint "closure06"
+        {
+            rel physics:body0 = </strandbeest/pairp0_36_leg1_bar_f>
+            rel physics:body1 = </strandbeest/pairp0_36_leg1_bar_g>
+            uniform bool physics:excludeFromArticulation = 1
+            point3f physics:localPos0 = (0, 0, 0.394)
+            point3f physics:localPos1 = (0.3624, 0, -0.0582)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsSphericalJoint "closure07"
+        {
+            rel physics:body0 = </strandbeest/pairp0_36_leg1_bar_b>
+            rel physics:body1 = </strandbeest/pairp0_36_leg1_bar_c>
+            uniform bool physics:excludeFromArticulation = 1
+            point3f physics:localPos0 = (-0.2978, 0, 0.2892)
+            point3f physics:localPos1 = (0, 0, 0.393)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsSphericalJoint "closure08"
+        {
+            rel physics:body0 = </strandbeest/crossbar>
+            rel physics:body1 = </strandbeest/pairp0_36_leg1_bar_c>
+            uniform bool physics:excludeFromArticulation = 1
+            point3f physics:localPos0 = (-0.38, 0.36, 0)
+            point3f physics:localPos1 = (0, 0, 0.393)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsSphericalJoint "closure09"
+        {
+            rel physics:body0 = </strandbeest/pairp0_36_leg2_bar_f>
+            rel physics:body1 = </strandbeest/pairp0_36_leg2_bar_g>
+            uniform bool physics:excludeFromArticulation = 1
+            point3f physics:localPos0 = (0, 0, 0.394)
+            point3f physics:localPos1 = (0.3624, 0, -0.0582)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsSphericalJoint "closure10"
+        {
+            rel physics:body0 = </strandbeest/pairp0_36_leg2_bar_b>
+            rel physics:body1 = </strandbeest/pairp0_36_leg2_bar_c>
+            uniform bool physics:excludeFromArticulation = 1
+            point3f physics:localPos0 = (-0.2978, 0, 0.2892)
+            point3f physics:localPos1 = (0, 0, 0.393)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsSphericalJoint "closure11"
+        {
+            rel physics:body0 = </strandbeest/crossbar>
+            rel physics:body1 = </strandbeest/pairp0_36_leg2_bar_c>
+            uniform bool physics:excludeFromArticulation = 1
+            point3f physics:localPos0 = (0.38, 0.36, 0)
+            point3f physics:localPos1 = (0, 0, 0.393)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsSphericalJoint "closure12"
+        {
+            rel physics:body0 = </strandbeest/pairp0_12_leg1_bar_f>
+            rel physics:body1 = </strandbeest/pairp0_12_leg1_bar_g>
+            uniform bool physics:excludeFromArticulation = 1
+            point3f physics:localPos0 = (0, 0, 0.394)
+            point3f physics:localPos1 = (0.3624, 0, -0.0582)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsSphericalJoint "closure13"
+        {
+            rel physics:body0 = </strandbeest/pairp0_12_leg1_bar_b>
+            rel physics:body1 = </strandbeest/pairp0_12_leg1_bar_c>
+            uniform bool physics:excludeFromArticulation = 1
+            point3f physics:localPos0 = (-0.2978, 0, 0.2892)
+            point3f physics:localPos1 = (0, 0, 0.393)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsSphericalJoint "closure14"
+        {
+            rel physics:body0 = </strandbeest/crossbar>
+            rel physics:body1 = </strandbeest/pairp0_12_leg1_bar_c>
+            uniform bool physics:excludeFromArticulation = 1
+            point3f physics:localPos0 = (-0.38, 0.12, 0)
+            point3f physics:localPos1 = (0, 0, 0.393)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsSphericalJoint "closure15"
+        {
+            rel physics:body0 = </strandbeest/pairp0_12_leg2_bar_f>
+            rel physics:body1 = </strandbeest/pairp0_12_leg2_bar_g>
+            uniform bool physics:excludeFromArticulation = 1
+            point3f physics:localPos0 = (0, 0, 0.394)
+            point3f physics:localPos1 = (0.3624, 0, -0.0582)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsSphericalJoint "closure16"
+        {
+            rel physics:body0 = </strandbeest/pairp0_12_leg2_bar_b>
+            rel physics:body1 = </strandbeest/pairp0_12_leg2_bar_c>
+            uniform bool physics:excludeFromArticulation = 1
+            point3f physics:localPos0 = (-0.2978, 0, 0.2892)
+            point3f physics:localPos1 = (0, 0, 0.393)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsSphericalJoint "closure17"
+        {
+            rel physics:body0 = </strandbeest/crossbar>
+            rel physics:body1 = </strandbeest/pairp0_12_leg2_bar_c>
+            uniform bool physics:excludeFromArticulation = 1
+            point3f physics:localPos0 = (0.38, 0.12, 0)
+            point3f physics:localPos1 = (0, 0, 0.393)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsSphericalJoint "closure18"
+        {
+            rel physics:body0 = </strandbeest/pairn0_12_leg1_bar_f>
+            rel physics:body1 = </strandbeest/pairn0_12_leg1_bar_g>
+            uniform bool physics:excludeFromArticulation = 1
+            point3f physics:localPos0 = (0, 0, 0.394)
+            point3f physics:localPos1 = (0.3624, 0, -0.0582)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsSphericalJoint "closure19"
+        {
+            rel physics:body0 = </strandbeest/pairn0_12_leg1_bar_b>
+            rel physics:body1 = </strandbeest/pairn0_12_leg1_bar_c>
+            uniform bool physics:excludeFromArticulation = 1
+            point3f physics:localPos0 = (-0.2978, 0, 0.2892)
+            point3f physics:localPos1 = (0, 0, 0.393)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsSphericalJoint "closure20"
+        {
+            rel physics:body0 = </strandbeest/crossbar>
+            rel physics:body1 = </strandbeest/pairn0_12_leg1_bar_c>
+            uniform bool physics:excludeFromArticulation = 1
+            point3f physics:localPos0 = (-0.38, -0.12, 0)
+            point3f physics:localPos1 = (0, 0, 0.393)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsSphericalJoint "closure21"
+        {
+            rel physics:body0 = </strandbeest/pairn0_12_leg2_bar_f>
+            rel physics:body1 = </strandbeest/pairn0_12_leg2_bar_g>
+            uniform bool physics:excludeFromArticulation = 1
+            point3f physics:localPos0 = (0, 0, 0.394)
+            point3f physics:localPos1 = (0.3624, 0, -0.0582)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsSphericalJoint "closure22"
+        {
+            rel physics:body0 = </strandbeest/pairn0_12_leg2_bar_b>
+            rel physics:body1 = </strandbeest/pairn0_12_leg2_bar_c>
+            uniform bool physics:excludeFromArticulation = 1
+            point3f physics:localPos0 = (-0.2978, 0, 0.2892)
+            point3f physics:localPos1 = (0, 0, 0.393)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsSphericalJoint "closure23"
+        {
+            rel physics:body0 = </strandbeest/crossbar>
+            rel physics:body1 = </strandbeest/pairn0_12_leg2_bar_c>
+            uniform bool physics:excludeFromArticulation = 1
+            point3f physics:localPos0 = (0.38, -0.12, 0)
+            point3f physics:localPos1 = (0, 0, 0.393)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsSphericalJoint "closure24"
+        {
+            rel physics:body0 = </strandbeest/pairn0_36_leg1_bar_f>
+            rel physics:body1 = </strandbeest/pairn0_36_leg1_bar_g>
+            uniform bool physics:excludeFromArticulation = 1
+            point3f physics:localPos0 = (0, 0, 0.394)
+            point3f physics:localPos1 = (0.3624, 0, -0.0582)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsSphericalJoint "closure25"
+        {
+            rel physics:body0 = </strandbeest/pairn0_36_leg1_bar_b>
+            rel physics:body1 = </strandbeest/pairn0_36_leg1_bar_c>
+            uniform bool physics:excludeFromArticulation = 1
+            point3f physics:localPos0 = (-0.2978, 0, 0.2892)
+            point3f physics:localPos1 = (0, 0, 0.393)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsSphericalJoint "closure26"
+        {
+            rel physics:body0 = </strandbeest/crossbar>
+            rel physics:body1 = </strandbeest/pairn0_36_leg1_bar_c>
+            uniform bool physics:excludeFromArticulation = 1
+            point3f physics:localPos0 = (-0.38, -0.36, 0)
+            point3f physics:localPos1 = (0, 0, 0.393)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsSphericalJoint "closure27"
+        {
+            rel physics:body0 = </strandbeest/pairn0_36_leg2_bar_f>
+            rel physics:body1 = </strandbeest/pairn0_36_leg2_bar_g>
+            uniform bool physics:excludeFromArticulation = 1
+            point3f physics:localPos0 = (0, 0, 0.394)
+            point3f physics:localPos1 = (0.3624, 0, -0.0582)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsSphericalJoint "closure28"
+        {
+            rel physics:body0 = </strandbeest/pairn0_36_leg2_bar_b>
+            rel physics:body1 = </strandbeest/pairn0_36_leg2_bar_c>
+            uniform bool physics:excludeFromArticulation = 1
+            point3f physics:localPos0 = (-0.2978, 0, 0.2892)
+            point3f physics:localPos1 = (0, 0, 0.393)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsSphericalJoint "closure29"
+        {
+            rel physics:body0 = </strandbeest/crossbar>
+            rel physics:body1 = </strandbeest/pairn0_36_leg2_bar_c>
+            uniform bool physics:excludeFromArticulation = 1
+            point3f physics:localPos0 = (0.38, -0.36, 0)
+            point3f physics:localPos1 = (0, 0, 0.393)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsSphericalJoint "closure30"
+        {
+            rel physics:body0 = </strandbeest/pairn0_60_leg1_bar_f>
+            rel physics:body1 = </strandbeest/pairn0_60_leg1_bar_g>
+            uniform bool physics:excludeFromArticulation = 1
+            point3f physics:localPos0 = (0, 0, 0.394)
+            point3f physics:localPos1 = (0.3624, 0, -0.0582)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsSphericalJoint "closure31"
+        {
+            rel physics:body0 = </strandbeest/pairn0_60_leg1_bar_b>
+            rel physics:body1 = </strandbeest/pairn0_60_leg1_bar_c>
+            uniform bool physics:excludeFromArticulation = 1
+            point3f physics:localPos0 = (-0.2978, 0, 0.2892)
+            point3f physics:localPos1 = (0, 0, 0.393)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsSphericalJoint "closure32"
+        {
+            rel physics:body0 = </strandbeest/crossbar>
+            rel physics:body1 = </strandbeest/pairn0_60_leg1_bar_c>
+            uniform bool physics:excludeFromArticulation = 1
+            point3f physics:localPos0 = (-0.38, -0.6, 0)
+            point3f physics:localPos1 = (0, 0, 0.393)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsSphericalJoint "closure33"
+        {
+            rel physics:body0 = </strandbeest/pairn0_60_leg2_bar_f>
+            rel physics:body1 = </strandbeest/pairn0_60_leg2_bar_g>
+            uniform bool physics:excludeFromArticulation = 1
+            point3f physics:localPos0 = (0, 0, 0.394)
+            point3f physics:localPos1 = (0.3624, 0, -0.0582)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsSphericalJoint "closure34"
+        {
+            rel physics:body0 = </strandbeest/pairn0_60_leg2_bar_b>
+            rel physics:body1 = </strandbeest/pairn0_60_leg2_bar_c>
+            uniform bool physics:excludeFromArticulation = 1
+            point3f physics:localPos0 = (-0.2978, 0, 0.2892)
+            point3f physics:localPos1 = (0, 0, 0.393)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsSphericalJoint "closure35"
+        {
+            rel physics:body0 = </strandbeest/crossbar>
+            rel physics:body1 = </strandbeest/pairn0_60_leg2_bar_c>
+            uniform bool physics:excludeFromArticulation = 1
+            point3f physics:localPos0 = (0.38, -0.6, 0)
+            point3f physics:localPos1 = (0, 0, 0.393)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+    }
+}
+

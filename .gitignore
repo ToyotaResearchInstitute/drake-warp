@@ -1,0 +1,46 @@
+# Python environments and caches
+.venv/
+venv/
+.env
+.envrc
+__pycache__/
+*.py[codz]
+*.so
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.cache/
+.tox/
+
+# Build and test output
+build/
+dist/
+*.egg-info/
+.coverage*
+htmlcov/
+coverage.xml
+*-results.xml
+*.log
+MUJOCO_LOG.TXT
+imgui.ini
+
+# Local editor settings and scratch work
+.DS_Store
+.vscode/
+.idea/
+.agents/
+.skill/
+.tmp/
+tmp/
+output/
+artifacts/
+.artifacts/
+playground/
+debug/
+external/
+backup/
+local_review/
+.pypirc
+
+# Local benchmark results (machine-specific)
+examples/benchmark/

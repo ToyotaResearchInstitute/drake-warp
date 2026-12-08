@@ -1,0 +1,71 @@
+[project]
+name = "drake-warp"
+version = "0.1.0"
+description = "A Warp rigid-body solver with ICF contact for Newton models."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE", "third_party/licenses/*.txt"]
+authors = [
+    { name = "Joseph Masterjohn" },
+    { name = "Vince Kurtz" },
+    { name = "Rick Poyner" },
+]
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "numpy>=2.0,<3",
+    "warp-lang>=1.19.0,<1.20",
+    "typing-extensions>=4.4",
+    "newton==1.9.0rc1",
+]
+
+[project.optional-dependencies]
+importers = ["newton[importers]==1.9.0rc1"]
+examples = ["newton[examples]==1.9.0rc1"]
+
+[project.urls]
+Repository = "https://github.com/ToyotaResearchInstitute/drake-warp"
+Issues = "https://github.com/ToyotaResearchInstitute/drake-warp/issues"
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["drake_warp"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "drake_warp", "tests", "examples", "third_party",
+    "README.md", "LICENSE", "NOTICE", "pyproject.toml", "uv.lock",
+]
+
+[dependency-groups]
+dev = [
+    {include-group = "test"},
+    "ruff>=0.16.2,<0.17",
+]
+test = ["pytest>=9.1,<10", "newton[importers]==1.9.0rc1"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# The suite is unittest-style. A module-level `test_*(test, device)` function is
+# the body `add_function_test` binds onto a TestCase, not a test of its own, so
+# module functions are never collected; `unittest.TestCase` classes always are.
+python_functions = "__pytest_collects_no_module_functions__"
+
+[tool.ruff]
+line-length = 80
+indent-width = 4
+# `tests/` holds the test-local `fixtures` and `unittest_utils` modules, so they
+# sort as first-party alongside `drake_warp`.
+src = [".", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "RUF"]
+# Keep explicit mutable Warp accumulators, mathematical Unicode, and ordinary
+# comparisons of single-letter mathematical variables.
+ignore = ["UP018", "RUF046", "RUF001", "RUF002", "RUF003", "SIM300"]
+
+[tool.ruff.lint.per-file-ignores]
+# Long analytic expressions and nested context managers are useful in tests.
+"tests/*" = ["E501", "SIM117"]

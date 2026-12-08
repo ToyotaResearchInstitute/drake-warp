@@ -1,0 +1,792 @@
+#usda 1.0
+(
+    doc = """Gough-Stewart platform: six UPS legs carrying a plate.
+
+    Each leg is a universal joint on the base (a D6 with rotX/rotY free), a
+    position-driven prismatic actuator along the leg, and a spherical joint
+    at the plate. Six legs onto one plate closes five independent kinematic
+    loops; a generalized-coordinate solver needs a spanning tree, so leg 0's
+    spherical joint is an ordinary tree edge and the other five carry
+    physics:excludeFromArticulation, which is how Newton records a loop
+    closure.
+
+    The plate disc is slightly wider than the base disc, and the rods stay
+    inside their sleeves across the whole +/-0.30 m stroke.
+
+    Laid out procedurally; the pose below is the unactuated rest pose.
+    Authored for newton/examples/drake/example_drake_stewart_platform.py."""
+    defaultPrim = "stewart_platform"
+    metersPerUnit = 1
+    kilogramsPerUnit = 1
+    upAxis = "Z"
+)
+
+def PhysicsScene "World"
+{
+    vector3f physics:gravityDirection = (0, 0, -1)
+    float physics:gravityMagnitude = 9.8067
+}
+
+def Xform "stewart_platform" (
+    prepend apiSchemas = ["PhysicsArticulationRootAPI"]
+)
+{
+    def Scope "RigidBodies"
+    {
+        def Xform "base" (
+            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            double3 xformOp:translate = (0, 0, 0.025)
+            quatf xformOp:orient = (1, 0, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+            float physics:mass = 40.0
+            point3f physics:centerOfMass = (0, 0, 0)
+            float3 physics:diagonalInertia = (3.60833333, 3.60833333, 7.2)
+            quatf physics:principalAxes = (1, 0, 0, 0)
+
+            def Cylinder "base_geom" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+                uniform token axis = "Z"
+                double radius = 0.6000000000000001
+                double height = 0.05
+                color3f[] primvars:displayColor = [(0.35, 0.35, 0.38)]
+            }
+        }
+
+        def Xform "platform" (
+            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            double3 xformOp:translate = (0, 0, 1.15)
+            quatf xformOp:orient = (1, 0, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+            float physics:mass = 8.0
+            point3f physics:centerOfMass = (0, 0, 0)
+            float3 physics:diagonalInertia = (1.09686667, 1.09686667, 2.1904)
+            quatf physics:principalAxes = (1, 0, 0, 0)
+
+            def Cylinder "platform_geom" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+                uniform token axis = "Z"
+                double radius = 0.74
+                double height = 0.05
+                color3f[] primvars:displayColor = [(0.25, 0.5, 0.8)]
+            }
+        }
+
+        def Xform "sleeve_0" (
+            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            double3 xformOp:translate = (0.53798118, 0.11435143, 0.05)
+            quatf xformOp:orient = (0.987024397, -0.151297768, -0.0537756936, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+            float physics:mass = 2.0
+            point3f physics:centerOfMass = (0, 0, 0.375)
+            float3 physics:diagonalInertia = (0.095, 0.095, 0.0025)
+            quatf physics:principalAxes = (1, 0, 0, 0)
+
+            def Cylinder "sleeve_0_geom" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+                uniform token axis = "Z"
+                double radius = 0.05
+                double height = 0.75
+                double3 xformOp:translate = (0, 0, 0.375)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
+                color3f[] primvars:displayColor = [(0.6, 0.6, 0.62)]
+            }
+        }
+
+        def Xform "rod_0" (
+            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            double3 xformOp:translate = (0.414860976, 0.460749792, 1.15)
+            quatf xformOp:orient = (0.987024397, -0.151297768, -0.0537756936, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+            float physics:mass = 1.2
+            point3f physics:centerOfMass = (0, 0, -0.395)
+            float3 physics:diagonalInertia = (0.0627172, 0.0627172, 0.0006144)
+            quatf physics:principalAxes = (1, 0, 0, 0)
+
+            def Cylinder "rod_0_geom" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+                uniform token axis = "Z"
+                double radius = 0.032
+                double height = 0.79
+                double3 xformOp:translate = (0, 0, -0.395)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
+                color3f[] primvars:displayColor = [(0.85, 0.5, 0.15)]
+            }
+        }
+
+        def Xform "sleeve_1" (
+            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            double3 xformOp:translate = (-0.169959347, 0.523081084, 0.05)
+            quatf xformOp:orient = (0.987024397, -0.0290777674, 0.157915558, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+            float physics:mass = 2.0
+            point3f physics:centerOfMass = (0, 0, 0.375)
+            float3 physics:diagonalInertia = (0.095, 0.095, 0.0025)
+            quatf physics:principalAxes = (1, 0, 0, 0)
+
+            def Cylinder "sleeve_1_geom" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+                uniform token axis = "Z"
+                double radius = 0.05
+                double height = 0.75
+                double3 xformOp:translate = (0, 0, 0.375)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
+                color3f[] primvars:displayColor = [(0.6, 0.6, 0.62)]
+            }
+        }
+
+        def Xform "rod_1" (
+            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            double3 xformOp:translate = (0.191590537, 0.58965504, 1.15)
+            quatf xformOp:orient = (0.987024397, -0.0290777674, 0.157915558, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+            float physics:mass = 1.2
+            point3f physics:centerOfMass = (0, 0, -0.395)
+            float3 physics:diagonalInertia = (0.0627172, 0.0627172, 0.0006144)
+            quatf physics:principalAxes = (1, 0, 0, 0)
+
+            def Cylinder "rod_1_geom" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+                uniform token axis = "Z"
+                double radius = 0.032
+                double height = 0.79
+                double3 xformOp:translate = (0, 0, -0.395)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
+                color3f[] primvars:displayColor = [(0.85, 0.5, 0.15)]
+            }
+        }
+
+        def Xform "sleeve_2" (
+            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            double3 xformOp:translate = (-0.368021833, 0.408729654, 0.05)
+            quatf xformOp:orient = (0.987024397, 0.122220001, -0.104139864, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+            float physics:mass = 2.0
+            point3f physics:centerOfMass = (0, 0, 0.375)
+            float3 physics:diagonalInertia = (0.095, 0.095, 0.0025)
+            quatf physics:principalAxes = (1, 0, 0, 0)
+
+            def Cylinder "sleeve_2_geom" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+                uniform token axis = "Z"
+                double radius = 0.05
+                double height = 0.75
+                double3 xformOp:translate = (0, 0, 0.375)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
+                color3f[] primvars:displayColor = [(0.6, 0.6, 0.62)]
+            }
+        }
+
+        def Xform "rod_2" (
+            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            double3 xformOp:translate = (-0.606451512, 0.128905248, 1.15)
+            quatf xformOp:orient = (0.987024397, 0.122220001, -0.104139864, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+            float physics:mass = 1.2
+            point3f physics:centerOfMass = (0, 0, -0.395)
+            float3 physics:diagonalInertia = (0.0627172, 0.0627172, 0.0006144)
+            quatf physics:principalAxes = (1, 0, 0, 0)
+
+            def Cylinder "rod_2_geom" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+                uniform token axis = "Z"
+                double radius = 0.032
+                double height = 0.79
+                double3 xformOp:translate = (0, 0, -0.395)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
+                color3f[] primvars:displayColor = [(0.85, 0.5, 0.15)]
+            }
+        }
+
+        def Xform "sleeve_3" (
+            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            double3 xformOp:translate = (-0.368021833, -0.408729654, 0.05)
+            quatf xformOp:orient = (0.987024397, -0.122220001, -0.104139864, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+            float physics:mass = 2.0
+            point3f physics:centerOfMass = (0, 0, 0.375)
+            float3 physics:diagonalInertia = (0.095, 0.095, 0.0025)
+            quatf physics:principalAxes = (1, 0, 0, 0)
+
+            def Cylinder "sleeve_3_geom" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+                uniform token axis = "Z"
+                double radius = 0.05
+                double height = 0.75
+                double3 xformOp:translate = (0, 0, 0.375)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
+                color3f[] primvars:displayColor = [(0.6, 0.6, 0.62)]
+            }
+        }
+
+        def Xform "rod_3" (
+            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            double3 xformOp:translate = (-0.606451512, -0.128905248, 1.15)
+            quatf xformOp:orient = (0.987024397, -0.122220001, -0.104139864, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+            float physics:mass = 1.2
+            point3f physics:centerOfMass = (0, 0, -0.395)
+            float3 physics:diagonalInertia = (0.0627172, 0.0627172, 0.0006144)
+            quatf physics:principalAxes = (1, 0, 0, 0)
+
+            def Cylinder "rod_3_geom" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+                uniform token axis = "Z"
+                double radius = 0.032
+                double height = 0.79
+                double3 xformOp:translate = (0, 0, -0.395)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
+                color3f[] primvars:displayColor = [(0.85, 0.5, 0.15)]
+            }
+        }
+
+        def Xform "sleeve_4" (
+            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            double3 xformOp:translate = (-0.169959347, -0.523081084, 0.05)
+            quatf xformOp:orient = (0.987024397, 0.0290777674, 0.157915558, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+            float physics:mass = 2.0
+            point3f physics:centerOfMass = (0, 0, 0.375)
+            float3 physics:diagonalInertia = (0.095, 0.095, 0.0025)
+            quatf physics:principalAxes = (1, 0, 0, 0)
+
+            def Cylinder "sleeve_4_geom" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+                uniform token axis = "Z"
+                double radius = 0.05
+                double height = 0.75
+                double3 xformOp:translate = (0, 0, 0.375)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
+                color3f[] primvars:displayColor = [(0.6, 0.6, 0.62)]
+            }
+        }
+
+        def Xform "rod_4" (
+            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            double3 xformOp:translate = (0.191590537, -0.58965504, 1.15)
+            quatf xformOp:orient = (0.987024397, 0.0290777674, 0.157915558, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+            float physics:mass = 1.2
+            point3f physics:centerOfMass = (0, 0, -0.395)
+            float3 physics:diagonalInertia = (0.0627172, 0.0627172, 0.0006144)
+            quatf physics:principalAxes = (1, 0, 0, 0)
+
+            def Cylinder "rod_4_geom" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+                uniform token axis = "Z"
+                double radius = 0.032
+                double height = 0.79
+                double3 xformOp:translate = (0, 0, -0.395)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
+                color3f[] primvars:displayColor = [(0.85, 0.5, 0.15)]
+            }
+        }
+
+        def Xform "sleeve_5" (
+            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            double3 xformOp:translate = (0.53798118, -0.11435143, 0.05)
+            quatf xformOp:orient = (0.987024397, 0.151297768, -0.0537756936, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+            float physics:mass = 2.0
+            point3f physics:centerOfMass = (0, 0, 0.375)
+            float3 physics:diagonalInertia = (0.095, 0.095, 0.0025)
+            quatf physics:principalAxes = (1, 0, 0, 0)
+
+            def Cylinder "sleeve_5_geom" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+                uniform token axis = "Z"
+                double radius = 0.05
+                double height = 0.75
+                double3 xformOp:translate = (0, 0, 0.375)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
+                color3f[] primvars:displayColor = [(0.6, 0.6, 0.62)]
+            }
+        }
+
+        def Xform "rod_5" (
+            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            double3 xformOp:translate = (0.414860976, -0.460749792, 1.15)
+            quatf xformOp:orient = (0.987024397, 0.151297768, -0.0537756936, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient"]
+
+            float physics:mass = 1.2
+            point3f physics:centerOfMass = (0, 0, -0.395)
+            float3 physics:diagonalInertia = (0.0627172, 0.0627172, 0.0006144)
+            quatf physics:principalAxes = (1, 0, 0, 0)
+
+            def Cylinder "rod_5_geom" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+                uniform token axis = "Z"
+                double radius = 0.032
+                double height = 0.79
+                double3 xformOp:translate = (0, 0, -0.395)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
+                color3f[] primvars:displayColor = [(0.85, 0.5, 0.15)]
+            }
+        }
+
+    }
+
+    def Scope "Joints"
+    {
+        def PhysicsFixedJoint "anchor"
+        {
+            rel physics:body1 = </stewart_platform/RigidBodies/base>
+            point3f physics:localPos0 = (0, 0, 0.025)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsJoint "base_0" (
+            prepend apiSchemas = [
+                "PhysicsLimitAPI:transX",
+                "PhysicsLimitAPI:transY",
+                "PhysicsLimitAPI:transZ",
+                "PhysicsLimitAPI:rotZ",
+                "PhysicsLimitAPI:rotX",
+                "PhysicsLimitAPI:rotY"
+            ]
+        )
+        {
+            rel physics:body0 = </stewart_platform/RigidBodies/base>
+            rel physics:body1 = </stewart_platform/RigidBodies/sleeve_0>
+            point3f physics:localPos0 = (0.53798118, 0.11435143, 0.025)
+            quatf physics:localRot0 = (0.987024397, -0.151297768, -0.0537756936, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            # low > high locks an axis; these four leave the two
+            # swing axes, which is what makes this D6 a universal joint.
+            float limit:transX:physics:low = 0
+            float limit:transX:physics:high = -1
+            float limit:transY:physics:low = 0
+            float limit:transY:physics:high = -1
+            float limit:transZ:physics:low = 0
+            float limit:transZ:physics:high = -1
+            float limit:rotZ:physics:low = 0
+            float limit:rotZ:physics:high = -1
+            float limit:rotX:physics:low = -75.0
+            float limit:rotX:physics:high = 75.0
+            float limit:rotY:physics:low = -75.0
+            float limit:rotY:physics:high = 75.0
+        }
+
+        def PhysicsPrismaticJoint "actuator_0" (
+            prepend apiSchemas = ["PhysicsDriveAPI:linear"]
+        )
+        {
+            uniform token physics:axis = "Z"
+            rel physics:body0 = </stewart_platform/RigidBodies/sleeve_0>
+            rel physics:body1 = </stewart_platform/RigidBodies/rod_0>
+            point3f physics:localPos0 = (0, 0, 1.15980619)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -0.364806194946503
+            float physics:upperLimit = 0.364806194946503
+            uniform token drive:linear:physics:type = "force"
+            float drive:linear:physics:stiffness = 150000
+            float drive:linear:physics:damping = 6000
+            float drive:linear:physics:maxForce = inf
+        }
+
+        def PhysicsJoint "base_1" (
+            prepend apiSchemas = [
+                "PhysicsLimitAPI:transX",
+                "PhysicsLimitAPI:transY",
+                "PhysicsLimitAPI:transZ",
+                "PhysicsLimitAPI:rotZ",
+                "PhysicsLimitAPI:rotX",
+                "PhysicsLimitAPI:rotY"
+            ]
+        )
+        {
+            rel physics:body0 = </stewart_platform/RigidBodies/base>
+            rel physics:body1 = </stewart_platform/RigidBodies/sleeve_1>
+            point3f physics:localPos0 = (-0.169959347, 0.523081084, 0.025)
+            quatf physics:localRot0 = (0.987024397, -0.0290777674, 0.157915558, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            # low > high locks an axis; these four leave the two
+            # swing axes, which is what makes this D6 a universal joint.
+            float limit:transX:physics:low = 0
+            float limit:transX:physics:high = -1
+            float limit:transY:physics:low = 0
+            float limit:transY:physics:high = -1
+            float limit:transZ:physics:low = 0
+            float limit:transZ:physics:high = -1
+            float limit:rotZ:physics:low = 0
+            float limit:rotZ:physics:high = -1
+            float limit:rotX:physics:low = -75.0
+            float limit:rotX:physics:high = 75.0
+            float limit:rotY:physics:low = -75.0
+            float limit:rotY:physics:high = 75.0
+        }
+
+        def PhysicsPrismaticJoint "actuator_1" (
+            prepend apiSchemas = ["PhysicsDriveAPI:linear"]
+        )
+        {
+            uniform token physics:axis = "Z"
+            rel physics:body0 = </stewart_platform/RigidBodies/sleeve_1>
+            rel physics:body1 = </stewart_platform/RigidBodies/rod_1>
+            point3f physics:localPos0 = (0, 0, 1.15980619)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -0.364806194946503
+            float physics:upperLimit = 0.364806194946503
+            uniform token drive:linear:physics:type = "force"
+            float drive:linear:physics:stiffness = 150000
+            float drive:linear:physics:damping = 6000
+            float drive:linear:physics:maxForce = inf
+        }
+
+        def PhysicsJoint "base_2" (
+            prepend apiSchemas = [
+                "PhysicsLimitAPI:transX",
+                "PhysicsLimitAPI:transY",
+                "PhysicsLimitAPI:transZ",
+                "PhysicsLimitAPI:rotZ",
+                "PhysicsLimitAPI:rotX",
+                "PhysicsLimitAPI:rotY"
+            ]
+        )
+        {
+            rel physics:body0 = </stewart_platform/RigidBodies/base>
+            rel physics:body1 = </stewart_platform/RigidBodies/sleeve_2>
+            point3f physics:localPos0 = (-0.368021833, 0.408729654, 0.025)
+            quatf physics:localRot0 = (0.987024397, 0.122220001, -0.104139864, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            # low > high locks an axis; these four leave the two
+            # swing axes, which is what makes this D6 a universal joint.
+            float limit:transX:physics:low = 0
+            float limit:transX:physics:high = -1
+            float limit:transY:physics:low = 0
+            float limit:transY:physics:high = -1
+            float limit:transZ:physics:low = 0
+            float limit:transZ:physics:high = -1
+            float limit:rotZ:physics:low = 0
+            float limit:rotZ:physics:high = -1
+            float limit:rotX:physics:low = -75.0
+            float limit:rotX:physics:high = 75.0
+            float limit:rotY:physics:low = -75.0
+            float limit:rotY:physics:high = 75.0
+        }
+
+        def PhysicsPrismaticJoint "actuator_2" (
+            prepend apiSchemas = ["PhysicsDriveAPI:linear"]
+        )
+        {
+            uniform token physics:axis = "Z"
+            rel physics:body0 = </stewart_platform/RigidBodies/sleeve_2>
+            rel physics:body1 = </stewart_platform/RigidBodies/rod_2>
+            point3f physics:localPos0 = (0, 0, 1.15980619)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -0.364806194946503
+            float physics:upperLimit = 0.364806194946503
+            uniform token drive:linear:physics:type = "force"
+            float drive:linear:physics:stiffness = 150000
+            float drive:linear:physics:damping = 6000
+            float drive:linear:physics:maxForce = inf
+        }
+
+        def PhysicsJoint "base_3" (
+            prepend apiSchemas = [
+                "PhysicsLimitAPI:transX",
+                "PhysicsLimitAPI:transY",
+                "PhysicsLimitAPI:transZ",
+                "PhysicsLimitAPI:rotZ",
+                "PhysicsLimitAPI:rotX",
+                "PhysicsLimitAPI:rotY"
+            ]
+        )
+        {
+            rel physics:body0 = </stewart_platform/RigidBodies/base>
+            rel physics:body1 = </stewart_platform/RigidBodies/sleeve_3>
+            point3f physics:localPos0 = (-0.368021833, -0.408729654, 0.025)
+            quatf physics:localRot0 = (0.987024397, -0.122220001, -0.104139864, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            # low > high locks an axis; these four leave the two
+            # swing axes, which is what makes this D6 a universal joint.
+            float limit:transX:physics:low = 0
+            float limit:transX:physics:high = -1
+            float limit:transY:physics:low = 0
+            float limit:transY:physics:high = -1
+            float limit:transZ:physics:low = 0
+            float limit:transZ:physics:high = -1
+            float limit:rotZ:physics:low = 0
+            float limit:rotZ:physics:high = -1
+            float limit:rotX:physics:low = -75.0
+            float limit:rotX:physics:high = 75.0
+            float limit:rotY:physics:low = -75.0
+            float limit:rotY:physics:high = 75.0
+        }
+
+        def PhysicsPrismaticJoint "actuator_3" (
+            prepend apiSchemas = ["PhysicsDriveAPI:linear"]
+        )
+        {
+            uniform token physics:axis = "Z"
+            rel physics:body0 = </stewart_platform/RigidBodies/sleeve_3>
+            rel physics:body1 = </stewart_platform/RigidBodies/rod_3>
+            point3f physics:localPos0 = (0, 0, 1.15980619)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -0.364806194946503
+            float physics:upperLimit = 0.364806194946503
+            uniform token drive:linear:physics:type = "force"
+            float drive:linear:physics:stiffness = 150000
+            float drive:linear:physics:damping = 6000
+            float drive:linear:physics:maxForce = inf
+        }
+
+        def PhysicsJoint "base_4" (
+            prepend apiSchemas = [
+                "PhysicsLimitAPI:transX",
+                "PhysicsLimitAPI:transY",
+                "PhysicsLimitAPI:transZ",
+                "PhysicsLimitAPI:rotZ",
+                "PhysicsLimitAPI:rotX",
+                "PhysicsLimitAPI:rotY"
+            ]
+        )
+        {
+            rel physics:body0 = </stewart_platform/RigidBodies/base>
+            rel physics:body1 = </stewart_platform/RigidBodies/sleeve_4>
+            point3f physics:localPos0 = (-0.169959347, -0.523081084, 0.025)
+            quatf physics:localRot0 = (0.987024397, 0.0290777674, 0.157915558, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            # low > high locks an axis; these four leave the two
+            # swing axes, which is what makes this D6 a universal joint.
+            float limit:transX:physics:low = 0
+            float limit:transX:physics:high = -1
+            float limit:transY:physics:low = 0
+            float limit:transY:physics:high = -1
+            float limit:transZ:physics:low = 0
+            float limit:transZ:physics:high = -1
+            float limit:rotZ:physics:low = 0
+            float limit:rotZ:physics:high = -1
+            float limit:rotX:physics:low = -75.0
+            float limit:rotX:physics:high = 75.0
+            float limit:rotY:physics:low = -75.0
+            float limit:rotY:physics:high = 75.0
+        }
+
+        def PhysicsPrismaticJoint "actuator_4" (
+            prepend apiSchemas = ["PhysicsDriveAPI:linear"]
+        )
+        {
+            uniform token physics:axis = "Z"
+            rel physics:body0 = </stewart_platform/RigidBodies/sleeve_4>
+            rel physics:body1 = </stewart_platform/RigidBodies/rod_4>
+            point3f physics:localPos0 = (0, 0, 1.15980619)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -0.364806194946503
+            float physics:upperLimit = 0.364806194946503
+            uniform token drive:linear:physics:type = "force"
+            float drive:linear:physics:stiffness = 150000
+            float drive:linear:physics:damping = 6000
+            float drive:linear:physics:maxForce = inf
+        }
+
+        def PhysicsJoint "base_5" (
+            prepend apiSchemas = [
+                "PhysicsLimitAPI:transX",
+                "PhysicsLimitAPI:transY",
+                "PhysicsLimitAPI:transZ",
+                "PhysicsLimitAPI:rotZ",
+                "PhysicsLimitAPI:rotX",
+                "PhysicsLimitAPI:rotY"
+            ]
+        )
+        {
+            rel physics:body0 = </stewart_platform/RigidBodies/base>
+            rel physics:body1 = </stewart_platform/RigidBodies/sleeve_5>
+            point3f physics:localPos0 = (0.53798118, -0.11435143, 0.025)
+            quatf physics:localRot0 = (0.987024397, 0.151297768, -0.0537756936, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            # low > high locks an axis; these four leave the two
+            # swing axes, which is what makes this D6 a universal joint.
+            float limit:transX:physics:low = 0
+            float limit:transX:physics:high = -1
+            float limit:transY:physics:low = 0
+            float limit:transY:physics:high = -1
+            float limit:transZ:physics:low = 0
+            float limit:transZ:physics:high = -1
+            float limit:rotZ:physics:low = 0
+            float limit:rotZ:physics:high = -1
+            float limit:rotX:physics:low = -75.0
+            float limit:rotX:physics:high = 75.0
+            float limit:rotY:physics:low = -75.0
+            float limit:rotY:physics:high = 75.0
+        }
+
+        def PhysicsPrismaticJoint "actuator_5" (
+            prepend apiSchemas = ["PhysicsDriveAPI:linear"]
+        )
+        {
+            uniform token physics:axis = "Z"
+            rel physics:body0 = </stewart_platform/RigidBodies/sleeve_5>
+            rel physics:body1 = </stewart_platform/RigidBodies/rod_5>
+            point3f physics:localPos0 = (0, 0, 1.15980619)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -0.364806194946503
+            float physics:upperLimit = 0.364806194946503
+            uniform token drive:linear:physics:type = "force"
+            float drive:linear:physics:stiffness = 150000
+            float drive:linear:physics:damping = 6000
+            float drive:linear:physics:maxForce = inf
+        }
+
+        def PhysicsSphericalJoint "wrist_0"
+        {
+            rel physics:body0 = </stewart_platform/RigidBodies/rod_0>
+            rel physics:body1 = </stewart_platform/RigidBodies/platform>
+            point3f physics:localPos0 = (0, 0, 0)
+            quatf physics:localRot0 = (0.987024397, 0.151297768, 0.0537756936, 0)
+            point3f physics:localPos1 = (0.414860976, 0.460749792, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsSphericalJoint "wrist_1"
+        {
+            # Cut out of the spanning tree: a loop closure, not a tree edge.
+            bool physics:excludeFromArticulation = 1
+            rel physics:body0 = </stewart_platform/RigidBodies/rod_1>
+            rel physics:body1 = </stewart_platform/RigidBodies/platform>
+            point3f physics:localPos0 = (0, 0, 0)
+            quatf physics:localRot0 = (0.987024397, 0.0290777674, -0.157915558, 0)
+            point3f physics:localPos1 = (0.191590537, 0.58965504, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsSphericalJoint "wrist_2"
+        {
+            # Cut out of the spanning tree: a loop closure, not a tree edge.
+            bool physics:excludeFromArticulation = 1
+            rel physics:body0 = </stewart_platform/RigidBodies/rod_2>
+            rel physics:body1 = </stewart_platform/RigidBodies/platform>
+            point3f physics:localPos0 = (0, 0, 0)
+            quatf physics:localRot0 = (0.987024397, -0.122220001, 0.104139864, 0)
+            point3f physics:localPos1 = (-0.606451512, 0.128905248, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsSphericalJoint "wrist_3"
+        {
+            # Cut out of the spanning tree: a loop closure, not a tree edge.
+            bool physics:excludeFromArticulation = 1
+            rel physics:body0 = </stewart_platform/RigidBodies/rod_3>
+            rel physics:body1 = </stewart_platform/RigidBodies/platform>
+            point3f physics:localPos0 = (0, 0, 0)
+            quatf physics:localRot0 = (0.987024397, 0.122220001, 0.104139864, 0)
+            point3f physics:localPos1 = (-0.606451512, -0.128905248, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsSphericalJoint "wrist_4"
+        {
+            # Cut out of the spanning tree: a loop closure, not a tree edge.
+            bool physics:excludeFromArticulation = 1
+            rel physics:body0 = </stewart_platform/RigidBodies/rod_4>
+            rel physics:body1 = </stewart_platform/RigidBodies/platform>
+            point3f physics:localPos0 = (0, 0, 0)
+            quatf physics:localRot0 = (0.987024397, -0.0290777674, -0.157915558, 0)
+            point3f physics:localPos1 = (0.191590537, -0.58965504, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsSphericalJoint "wrist_5"
+        {
+            # Cut out of the spanning tree: a loop closure, not a tree edge.
+            bool physics:excludeFromArticulation = 1
+            rel physics:body0 = </stewart_platform/RigidBodies/rod_5>
+            rel physics:body1 = </stewart_platform/RigidBodies/platform>
+            point3f physics:localPos0 = (0, 0, 0)
+            quatf physics:localRot0 = (0.987024397, -0.151297768, 0.0537756936, 0)
+            point3f physics:localPos1 = (0.414860976, -0.460749792, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+    }
+}

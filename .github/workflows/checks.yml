@@ -1,0 +1,34 @@
+name: Host checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  host:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13"]
+    env:
+      CUDA_VISIBLE_DEVICES: ""
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+        with:
+          version: "0.9.22"
+      - run: uv sync --frozen --python ${{ matrix.python }}
+      - run: uv run --frozen ruff check drake_warp tests examples
+      - run: uv run --frozen ruff format --check drake_warp tests examples
+      - run: uv run --frozen pytest tests -q -ra --junitxml=host-results.xml
+      - run: uv build
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: host-results-${{ matrix.python }}
+          path: host-results.xml
+

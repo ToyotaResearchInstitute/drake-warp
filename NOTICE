@@ -1,0 +1,18 @@
+DrakeWarp
+Copyright (c) 2026 Toyota Research Institute
+
+DrakeWarp includes modified portions of the following Apache-2.0 projects:
+
+Newton
+Copyright (c) 2025 The Newton Developers
+https://github.com/newton-physics/newton
+
+NVIDIA Warp
+Copyright (c) 2022 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+Tile blocked-Cholesky example:
+Copyright (c) 2025 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+https://github.com/NVIDIA/warp
+
+The corresponding license texts are retained in third_party/licenses.
+Adapted source files carry their upstream SPDX headers and are marked as
+modified.
