@@ -46,11 +46,11 @@ Add `--viewer null --test` to run headless, and `--help` to list the options.
   <tr>
     <td align="center" width="50%">
       <b>Clutter.</b> Forty spheres and cubes fall into a bin.<br>
-      <code>uv run --extra examples python examples/clutter.py</code>
+      <code>uv run examples/clutter.py</code>
     </td>
     <td align="center" width="50%">
       <b>Stewart platform.</b> Six loop-closed legs tilt a plate to slide a block to a target.<br>
-      <code>uv run --extra examples python examples/stewart_platform.py</code>
+      <code>uv run examples/stewart_platform.py</code>
     </td>
   </tr>
   <tr>
@@ -68,21 +68,21 @@ Add `--viewer null --test` to run headless, and `--help` to list the options.
   <tr>
     <td align="center" width="50%">
       <b>Strandbeest.</b> Theo Jansen's linkage walks downhill on 36 ball closures with no motor.<br>
-      <code>uv run --extra examples python examples/strandbeest.py</code>
+      <code>uv run examples/strandbeest.py</code>
     </td>
     <td align="center" width="50%">
       <b>Nut and bolt assembly.</b> A Franka FR3 threads a nut onto a bolt using SDF thread contact.<br>
-      <code>uv run --extra examples python examples/nut_bolt_assembly.py</code>
+      <code>uv run examples/nut_bolt_assembly.py</code>
     </td>
   </tr>
 </table>
 
-The nut and bolt example downloads the robot and part meshes on first run.
-`examples/newton_example_shim.py` runs any bundled Newton example with this
-solver, for instance:
+You can also run many of the [Newton
+examples](https://github.com/newton-physics/newton#examples) with DrakeWarp as
+the solver backend using `examples/newton_example_shim.py`. For instance:
 
 ```sh
-uv run --extra examples python examples/newton_example_shim.py robot_anymal_d
+uv run examples/newton_example_shim.py robot_anymal_c_walk
 ```
 
 ## Simulation Example
