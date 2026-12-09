@@ -7,9 +7,14 @@ gravity on the slope turns the crank through the stance legs.
 `SchemaResolverPhysx` reads the initial joint angles that close the loops
 at zero crank angle.
 
+With `--world-count N`, N machines walk side by side across the same hill.
+
 Run headlessly with:
     uv run --extra examples python examples/strandbeest.py \
-        --viewer null --num-frames 600 --test [--world-count 4]
+        --viewer null --test [--world-count 4]
+
+The default 600 frames let every machine walk far enough for `--test`.
+Headless runs (`--viewer null` or `--headless`) print step timing at the end.
 """
 
 import os
@@ -18,6 +23,7 @@ import newton
 import newton.examples
 import numpy as np
 import warp as wp
+from frame_timer import FrameTimer
 from newton.usd import SchemaResolverNewton, SchemaResolverPhysx
 
 from drake_warp import DrakeParams, SolverDrake
@@ -29,6 +35,13 @@ FOOT_CLEARANCE = 2.0e-3  # gap under the lowest foot at t = 0 [m]
 WORLD_SPACING = 2.5  # between neighbouring machines, across the slope [m]
 
 
+def _transform_points(X: np.ndarray, p: np.ndarray) -> np.ndarray:
+    """Map points p [m], shape [..., 3], by poses X = [p, q_xyzw] [..., 7]."""
+    q, w = X[..., 3:6], X[..., 6:7]
+    t = 2.0 * np.cross(q, p)
+    return X[..., :3] + p + w * t + np.cross(q, t)
+
+
 class Example:
     def __init__(self, viewer, args=None):
         self.fps = 60
@@ -38,6 +51,9 @@ class Example:
         self.sim_time = 0.0
         self.viewer = viewer
         self.world_count = args.world_count if args else 1
+        self.timer = FrameTimer(
+            args, self.frame_dt, self.sim_substeps, self.world_count
+        )
 
         beest = newton.ModelBuilder(up_axis=newton.Axis.Z)
         paths = beest.add_usd(
@@ -50,16 +66,18 @@ class Example:
         crank = paths["path_joint_map"][
             "/strandbeest/joints/joint_crossbar_crank"
         ]
-        self.closures = [
-            (
-                beest.joint_parent[j],
-                wp.vec3(*beest.joint_X_p[j].p),
-                beest.joint_child[j],
-                wp.vec3(*beest.joint_X_c[j].p),
-            )
+        # The BALL joints close the loops. Each joins a point on body A to
+        # one on body B, given by world-local body indices and body-frame
+        # offsets [m], shape [closures, 3].
+        balls = [
+            j
             for j in range(beest.joint_count)
             if beest.joint_type[j] == newton.JointType.BALL
         ]
+        self.closure_A = np.array([beest.joint_parent[j] for j in balls])
+        self.closure_B = np.array([beest.joint_child[j] for j in balls])
+        self.p_AoPo_A = np.array([beest.joint_X_p[j].p for j in balls])
+        self.p_BoQo_B = np.array([beest.joint_X_c[j].p for j in balls])
 
         # Height of the crossbar above its lowest foot sphere.
         stance = -min(
@@ -140,10 +158,11 @@ class Example:
             self.state_0, self.state_1 = self.state_1, self.state_0
 
     def step(self):
-        if self.graph:
-            wp.capture_launch(self.graph)
-        else:
-            self.simulate()
+        with self.timer.physics():
+            if self.graph:
+                wp.capture_launch(self.graph)
+            else:
+                self.simulate()
         self.sim_time += self.frame_dt
 
     def render(self):
@@ -164,14 +183,12 @@ class Example:
 
     def test_post_step(self):
         """Track the worst loop-closure gap and the total crank rotation."""
-        X_WB = [wp.transform(*x) for x in self.state_0.body_q.numpy()]
-        for world in range(self.world_count):
-            base = world * self.bodies_per_world
-            for a, p_A, b, p_B in self.closures:
-                gap = wp.transform_point(
-                    X_WB[base + a], p_A
-                ) - wp.transform_point(X_WB[base + b], p_B)
-                self.worst_gap = max(self.worst_gap, float(wp.length(gap)))
+        X_WB = self.state_0.body_q.numpy().astype(np.float64)
+        X_WB = X_WB.reshape(self.world_count, self.bodies_per_world, 7)
+        p_WPo = _transform_points(X_WB[:, self.closure_A], self.p_AoPo_A)
+        p_WQo = _transform_points(X_WB[:, self.closure_B], self.p_BoQo_B)
+        gap = np.linalg.norm(p_WPo - p_WQo, axis=-1).max()
+        self.worst_gap = max(self.worst_gap, float(gap))
         crank = self._crank_angle()
         step = crank - self.last_crank
         self.crank_turn += np.abs((step + np.pi) % (2.0 * np.pi) - np.pi)
@@ -195,10 +212,12 @@ class Example:
     def create_parser():
         parser = newton.examples.create_parser()
         newton.examples.add_world_count_arg(parser)
-        parser.set_defaults(world_count=1)
+        parser.set_defaults(num_frames=600)
         return parser
 
 
 if __name__ == "__main__":
     viewer, args = newton.examples.init(Example.create_parser())
-    newton.examples.run(Example(viewer, args), args)
+    example = Example(viewer, args)
+    newton.examples.run(example, args)
+    example.timer.print()
