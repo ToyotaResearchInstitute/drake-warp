@@ -3,12 +3,9 @@
 Run with:
     uv run benchmarks/run.py [--worlds 1 2 4] [--examples clutter strandbeest]
 
-Each (example, world count) runs as `examples/<name>.py --viewer null
---world-count N` in its own process, one at a time, so the timings are those
-the example prints. `FrameTimer` writes them to a file named by
-`DRAKE_WARP_TIMING_JSON`. The run, with its commit, device, and package
-versions, is saved to `benchmarks/results/<time>-<commit>.json`. Plot saved
-runs with `benchmarks/plot.py`.
+Each (example, world count) runs in its own process, one at a time. The run
+is saved to `benchmarks/results/<time>-<commit>.json`; plot it with
+`benchmarks/plot.py`. `benchmarks/README.md` describes the results.
 """
 
 import argparse
@@ -53,7 +50,6 @@ def main():
         "commit": _git("rev-parse", "HEAD"),
         "subject": _git("show", "-s", "--format=%s"),
         "dirty": bool(_git("status", "--porcelain", "--untracked-files=no")),
-        "host": platform.node(),
         "python": platform.python_version(),
         "packages": {
             name: importlib.metadata.version(name)
@@ -61,6 +57,7 @@ def main():
         },
         "results": [],
     }
+    failed = []
     with tempfile.TemporaryDirectory() as tmp:
         timing = Path(tmp) / "timing.json"
         for example in opts.examples:
@@ -83,6 +80,7 @@ def main():
                 if proc.returncode or not timing.exists():
                     print(proc.stdout + proc.stderr, file=sys.stderr)
                     print(f"  failed (exit {proc.returncode})")
+                    failed.append(f"{example} x {worlds}")
                     continue
                 record = json.loads(timing.read_text())
                 wall = sum(record["physics_seconds"])
@@ -97,6 +95,8 @@ def main():
     out = RESULTS / f"{stamp}-{run['commit'][:8]}.json"
     out.write_text(json.dumps(run, indent=1))
     print(f"wrote {out.relative_to(REPO)}")
+    if failed:
+        raise SystemExit(f"failed: {', '.join(failed)}")
 
 
 if __name__ == "__main__":

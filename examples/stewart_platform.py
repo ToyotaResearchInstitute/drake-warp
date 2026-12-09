@@ -612,15 +612,14 @@ class Example:
         q_start = self.model.joint_q_start.numpy()
         base_q = self.model.body_q.numpy()[_find(self.model.body_label, "base")]
 
-        def joint(name: str) -> int:
-            return _find(labels, name)
-
         base_anchor, plate_anchor, rest_length, actuator_coord = [], [], [], []
         for leg in range(6):
             # The base body is unrotated, so its anchors need only a shift.
-            base_anchor.append(base_q[:3] + X_p[joint(f"base_{leg}")][:3])
-            plate_anchor.append(X_c[joint(f"wrist_{leg}")][:3])
-            actuator = joint(f"actuator_{leg}")
+            base_anchor.append(
+                base_q[:3] + X_p[_find(labels, f"base_{leg}")][:3]
+            )
+            plate_anchor.append(X_c[_find(labels, f"wrist_{leg}")][:3])
+            actuator = _find(labels, f"actuator_{leg}")
             rest_length.append(X_p[actuator][2])
             actuator_coord.append(int(q_start[actuator]))
         return LegGeometry(

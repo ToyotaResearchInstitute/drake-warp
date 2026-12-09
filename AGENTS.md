@@ -14,7 +14,7 @@ uv sync --frozen --extra examples
 uv run pytest tests -q
 uv run ruff check drake_warp tests examples benchmarks
 uv run ruff format --check drake_warp tests examples benchmarks
-uv run examples/stewart_platform.py --headless --test [--world-count 4]
+uv run examples/stewart_platform.py --viewer null --test [--world-count 4]
 ```
 
 The core package and the test suite must not depend on the `examples` extra
@@ -25,14 +25,14 @@ Solver tests run on the CPU and on every CUDA architecture present. Host CI
 launch tiled kernels with one lane per block, so they do not validate the
 cooperative multi-lane paths; the GPU suite (`cuda.yml`) does, and runs only
 on manual dispatch to a self-hosted runner. It also runs every example with
-`--headless --test`. Never open a viewer during unattended validation; on a
-machine without a display, set `PYGLET_HEADLESS=true` so headless runs
-render through EGL. `examples/newton_example_shim.py` runs Newton's
-own examples with this solver for manual regression checks.
+`--viewer null --test`. Never open a viewer during unattended validation.
+`examples/newton_example_shim.py` runs Newton's own examples with this
+solver for manual regression checks.
 `benchmarks/run.py` runs every example headless at several world counts and
 saves the example's own `FrameTimer` timings, with commit and device, under
-`benchmarks/results/`; `benchmarks/plot.py` plots saved runs. The results are
-machine-specific and are not committed; `benchmarks/results/` is gitignored. Never run benchmarks alongside tests or other GPU work.
+`benchmarks/results/`; `benchmarks/plot.py` plots saved runs. The results
+are machine-specific and are not committed; `benchmarks/results/` is
+gitignored. Never run benchmarks alongside tests or other GPU work.
 
 After changing dependency declarations in `pyproject.toml`, run `uv lock` and
 validate a fresh frozen environment. The sdist uses an explicit include list.

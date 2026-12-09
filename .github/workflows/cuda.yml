@@ -11,9 +11,6 @@ jobs:
   cuda:
     runs-on: [self-hosted, linux, x64, gpu]
     timeout-minutes: 90
-    env:
-      # Headless examples render offscreen through EGL, without a display.
-      PYGLET_HEADLESS: "true"
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
@@ -24,17 +21,17 @@ jobs:
         run: uv run --frozen python -c "import warp as wp; wp.init(); assert wp.is_cuda_available(), 'CUDA validation requires a GPU'"
       - run: uv run --frozen pytest tests -q -ra --junitxml=cuda-results.xml
       - name: Clutter example
-        run: uv run --frozen examples/clutter.py --headless --test --world-count 4
+        run: uv run --frozen examples/clutter.py --viewer null --test --world-count 4
       - name: Stewart platform example
-        run: uv run --frozen examples/stewart_platform.py --headless --test --world-count 4
+        run: uv run --frozen examples/stewart_platform.py --viewer null --test --world-count 4
       - name: Strandbeest example
-        run: uv run --frozen examples/strandbeest.py --headless --test --world-count 4
+        run: uv run --frozen examples/strandbeest.py --viewer null --test --world-count 4
       - name: Nut and bolt assembly example
-        run: uv run --frozen examples/nut_bolt_assembly.py --headless --test --world-count 4
+        run: uv run --frozen examples/nut_bolt_assembly.py --viewer null --test --world-count 4
       - name: G1 locomotion example
-        run: uv run --frozen examples/g1_locomotion.py --headless --test --world-count 4
+        run: uv run --frozen examples/g1_locomotion.py --viewer null --test --world-count 4
       - name: LEAP hand example
-        run: uv run --frozen examples/leap_hand.py --headless --test --world-count 4
+        run: uv run --frozen examples/leap_hand.py --viewer null --test --world-count 4
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
