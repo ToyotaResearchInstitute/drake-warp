@@ -46,7 +46,10 @@ CUBE_MU = 0.5  # [-]
 CUBE_COLOR = (0.9, 0.45, 0.1)
 SPAWN_LIFT = 0.03  # respawned cubes drop from this high above the start [m]
 DROPPED = 0.15  # a cube this far from its spawn point has dropped [m]
-CONTACT_GAP = 0.01  # [m]
+CONTACT_GAP = 0.002  # [m]
+TIP_COLOR = (0.9, 0.9, 0.9)
+# Visual faces this close to a fingertip pad's collider are shown white [m].
+TIP_TOLERANCE = 1.2e-3
 WORLD_SPACING = 0.4  # display-only pitch between worlds [m]
 
 
@@ -124,6 +127,48 @@ def _respawn_dropped(
         joint_qd[w, cube_dof + i] = 0.0
 
 
+def _faces(mesh: newton.Mesh) -> np.ndarray:
+    """The mesh's triangle corners, shape [faces, 3, 3]."""
+    return mesh.vertices[np.asarray(mesh.indices).reshape(-1, 3)]
+
+
+def _flat_shaded(corners: np.ndarray, color) -> newton.Mesh:
+    """Make a visual mesh with unshared triangles, for one normal each."""
+    normals = np.cross(
+        corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0]
+    )
+    length = np.linalg.norm(normals, axis=1, keepdims=True)
+    normals /= np.maximum(length, 1.0e-12)
+    return newton.Mesh(
+        corners.reshape(-1, 3),
+        np.arange(corners.shape[0] * 3, dtype=np.int32),
+        normals=np.repeat(normals, 3, axis=0),
+        compute_inertia=False,
+        color=color,
+    )
+
+
+def _on_pad(corners, X_BV, pad, X_BT) -> np.ndarray:
+    """Flag the visual faces that lie on a convex fingertip pad.
+
+    `corners` are the visual mesh's faces in its shape frame V, and `pad` is
+    the pad's collider mesh in its shape frame T, both on body B.
+    """
+    T_from_V = wp.transform_multiply(wp.transform_inverse(X_BT), X_BV)
+    R = np.array(wp.quat_to_matrix(T_from_V.q)).reshape(3, 3)
+    centers = corners.mean(axis=1) @ R.T + np.array(T_from_V.p)
+    planes = _faces(pad)
+    normals = np.cross(planes[:, 1] - planes[:, 0], planes[:, 2] - planes[:, 0])
+    normals /= np.linalg.norm(normals, axis=1, keepdims=True)
+    offsets = np.einsum("fi,fi->f", normals, planes[:, 0])
+    # Orient each plane outward, away from the pad's centroid.
+    inward = normals @ pad.vertices.mean(axis=0) > offsets
+    normals[inward] *= -1.0
+    offsets[inward] *= -1.0
+    distance = centers @ normals.T - offsets  # [faces, planes]
+    return distance.max(axis=1) < TIP_TOLERANCE
+
+
 class Example:
     def __init__(self, viewer, args=None):
         self.fps = 60
@@ -144,7 +189,9 @@ class Example:
         builder = newton.ModelBuilder(up_axis=newton.Axis.Z)
         for _ in range(self.world_count):
             builder.add_world(hand, xform=xform)
-        builder.add_ground_plane()
+        builder.add_ground_plane(
+            cfg=newton.ModelBuilder.ShapeConfig(gap=CONTACT_GAP)
+        )
         self.model = builder.finalize()
 
         # Respawned cubes drop in from above where they start.
@@ -187,6 +234,43 @@ class Example:
             MENAGERIE_REPO, MODEL_FOLDER, ref=MENAGERIE_COMMIT
         )
         hand.add_mjcf(str(folder / MODEL_FILE), enable_self_collisions=False)
+
+        # The visual meshes have sharp edges that smooth normals blur, so
+        # they are shaded by face. The white fingertip pads are colliders
+        # only, so the faces of the fingertip meshes that lie on a pad are
+        # moved to a white copy.
+        labels = list(hand.shape_label)
+        pads = {
+            hand.shape_body[i]: i
+            for i, label in enumerate(labels)
+            if label.endswith("_tip")
+        }
+        for i, label in enumerate(labels):
+            if not label.endswith("_visual"):
+                continue
+            mesh = hand.shape_source[i]
+            corners = _faces(mesh)
+            pad = pads.get(hand.shape_body[i])
+            white = np.zeros(len(corners), dtype=bool)
+            if pad is not None:
+                white = _on_pad(
+                    corners,
+                    hand.shape_transform[i],
+                    hand.shape_source[pad],
+                    hand.shape_transform[pad],
+                )
+                hand.add_shape_mesh(
+                    hand.shape_body[i],
+                    xform=hand.shape_transform[i],
+                    mesh=_flat_shaded(corners[white], TIP_COLOR),
+                    cfg=newton.ModelBuilder.ShapeConfig(
+                        density=0.0,
+                        has_shape_collision=False,
+                        has_particle_collision=False,
+                    ),
+                    color=TIP_COLOR,
+                )
+            hand.shape_source[i] = _flat_shaded(corners[~white], mesh.color)
 
         # Finger joints are labelled `<finger>_<joint>`, the thumb `th`.
         coords, cage, amplitude = [], [], []
@@ -324,7 +408,7 @@ class Example:
         """Cubes seldom fall out, and every one is knocked about.
 
         Over the default 20 s, hands drop their cubes about 0.45 times each,
-        and each cube turns 2.5 to 10 revolutions.
+        and each cube turns 2.5 to 12 revolutions.
         """
         drops = int(self.drops.numpy().sum())
         allowed = 1 + self.world_count
