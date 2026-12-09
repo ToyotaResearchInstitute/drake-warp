@@ -9,12 +9,10 @@ at zero crank angle.
 
 With `--world-count N`, N machines walk side by side across the same hill.
 
-Run headlessly with:
-    uv run --extra examples python examples/strandbeest.py \
-        --viewer null --test [--world-count 4]
+Run with:
+    uv run examples/strandbeest.py --headless --test [--world-count 4]
 
-The default 600 frames let every machine walk far enough for `--test`.
-Headless runs (`--viewer null` or `--headless`) print step timing at the end.
+Headless runs print timing at the end.
 """
 
 import os

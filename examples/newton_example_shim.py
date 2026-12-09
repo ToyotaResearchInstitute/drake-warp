@@ -1,9 +1,9 @@
 """Run a Newton example with DrakeWarp, MuJoCo, or Kamino.
 
-Run from the repository root with:
-    uv run --extra examples python examples/newton_example_shim.py \\
-        basic_pendulum [--solver {drake,mujoco,kamino}] [example options]
-    uv run --extra examples python examples/newton_example_shim.py --list
+Run with:
+    uv run examples/newton_example_shim.py basic_pendulum \\
+        [--solver {drake,mujoco,kamino}] [example options]
+    uv run examples/newton_example_shim.py --list
 
 The shim substitutes the selected solver when an example constructs a rigid-body
 solver. When available, DrakeWarp uses the example's MuJoCo model settings.

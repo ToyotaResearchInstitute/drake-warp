@@ -1,8 +1,8 @@
 """Benchmark DrakeWarp against MuJoCo on Newton's bundled examples.
 
-Run from the repository root with:
-    uv run --extra examples python examples/benchmark_newton_examples.py
-    uv run --extra examples python examples/benchmark_newton_examples.py \\
+Run with:
+    uv run examples/benchmark_newton_examples.py
+    uv run examples/benchmark_newton_examples.py \\
         --examples robot_cartpole,basic_pendulum
 
 Each (example, solver, world count) runs in its own subprocess through
@@ -467,7 +467,7 @@ def _write_markdown(
         "Regenerate all results with",
         "",
         "```sh",
-        "uv run --extra examples python examples/benchmark_newton_examples.py",
+        "uv run examples/benchmark_newton_examples.py",
         "```",
         "",
         "or a subset with `--examples a,b` or `--categories robot,contacts`.",
