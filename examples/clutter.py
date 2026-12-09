@@ -16,12 +16,11 @@ The default 200 frames give the piles time to settle for ``--test``. Headless
 runs (``--viewer null`` or ``--headless``) print step timing at the end.
 """
 
-import time
-
 import newton
 import newton.examples
 import numpy as np
 import warp as wp
+from frame_timer import FrameTimer
 
 from drake_warp import DrakeParams, SolverDrake
 
@@ -43,7 +42,6 @@ GAP = 0.01  # contact detection gap [m]
 MOVING_ALLOWED = 3  # objects per world that test_final lets move [-]
 WORLD_SPACING = 2.0  # display-only pitch between worlds' bins [m]
 SEED = 0
-TIMING_WARMUP_FRAMES = 1  # untimed frames; the first may compile kernels [-]
 
 
 class Example:
@@ -56,11 +54,9 @@ class Example:
         self.viewer = viewer
 
         self.world_count = args.world_count if args else 1
-        self.timing = args is not None and (
-            args.viewer == "null" or args.headless
+        self.timer = FrameTimer(
+            args, self.frame_dt, self.sim_substeps, self.world_count
         )
-        self.frame_count = 0
-        self.frame_seconds = []  # wall-clock time of each timed frame [s]
 
         # One generator drawn in world order, so world 0 keeps the
         # single-world initial conditions and later worlds differ.
@@ -180,56 +176,12 @@ class Example:
             self.state_0, self.state_1 = self.state_1, self.state_0
 
     def step(self):
-        timed = self.timing and self.frame_count >= TIMING_WARMUP_FRAMES
-        if timed:
-            wp.synchronize_device()
-            start = time.perf_counter()
-        if self.graph:
-            wp.capture_launch(self.graph)
-        else:
-            self.simulate()
-        if timed:
-            wp.synchronize_device()
-            self.frame_seconds.append(time.perf_counter() - start)
-        self.frame_count += 1
+        with self.timer.physics():
+            if self.graph:
+                wp.capture_launch(self.graph)
+            else:
+                self.simulate()
         self.sim_time += self.frame_dt
-
-    def print_timing(self):
-        """Print step throughput over the timed (post-warmup) frames.
-
-        Each frame advances every world by `sim_substeps` solver steps of
-        `sim_dt`. Rendering and the warmup frames are excluded.
-        """
-        if not self.timing or not self.frame_seconds:
-            return
-        frame_ms = 1.0e3 * np.asarray(self.frame_seconds)
-        frames = len(frame_ms)
-        wall = frame_ms.sum() / 1.0e3
-        steps = frames * self.sim_substeps
-        sim = frames * self.frame_dt
-        n = self.world_count
-        device = wp.get_device()
-        print(
-            f"\n"
-            f"Timing on {device.alias} ({device.name}): {frames} frames"
-            f" ({steps} steps, {sim:.3f} s) x {n} worlds in {wall:.3f} s,"
-            f" excluding {TIMING_WARMUP_FRAMES} warmup frame(s)"
-        )
-        print(
-            f"  frame time [ms]:   mean {frame_ms.mean():.2f},"
-            f" median {np.median(frame_ms):.2f},"
-            f" p95 {np.percentile(frame_ms, 95.0):.2f},"
-            f" min {frame_ms.min():.2f}, max {frame_ms.max():.2f}"
-        )
-        print(f"  frames per second: {frames / wall:.1f} FPS")
-        print(
-            f"  total throughput:  {steps * n / wall:.1f} world-steps/s"
-            f" ({steps / wall:.1f} steps/s)"
-        )
-        print(
-            f"  real-time rate:    {sim / wall:.2f}x per world,"
-            f" {sim * n / wall:.2f}x across all worlds"
-        )
 
     def render(self):
         self.viewer.begin_frame(self.sim_time)
@@ -279,4 +231,4 @@ if __name__ == "__main__":
     viewer, args = newton.examples.init(Example.create_parser())
     example = Example(viewer, args)
     newton.examples.run(example, args)
-    example.print_timing()
+    example.timer.print()
