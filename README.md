@@ -92,7 +92,7 @@ options. Headless runs print timing at the end.
   </tr>
   <tr>
     <td align="center" width="50%">
-      <b>G1 locomotion.</b> Unitree G1 humanoids follow random velocity commands under a policy trained in mjlab.<br>
+      <b>G1 locomotion.</b> Unitree G1 humanoids follow random velocity commands under a policy trained in <a href="https://github.com/mujocolab/mjlab">mjlab</a>.<br>
       <code>uv run examples/g1_locomotion.py</code>
     </td>
     <td align="center" width="50%">
