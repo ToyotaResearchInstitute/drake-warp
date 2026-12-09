@@ -396,6 +396,8 @@ class Example:
             world_mask=self.fallen,
             flags=newton.StateFlags.NONE,
         )
+        # Each world holds one articulation, the robot, so the world mask
+        # also serves as the articulation mask.
         newton.eval_fk(
             self.model,
             self.state_0.joint_q,
@@ -522,8 +524,10 @@ class Example:
         self.settled_at[changed] = self.sim_time + settle
         self.last_command = command
         for w in np.flatnonzero(self.sim_time >= self.settled_at):
-            x, y, z, s = joint_q[w, 3:7]
-            yaw = np.arctan2(2.0 * (s * z + x * y), 1.0 - 2.0 * (y * y + z * z))
+            x, y, z, qw = joint_q[w, 3:7]
+            yaw = np.arctan2(
+                2.0 * (qw * z + x * y), 1.0 - 2.0 * (y * y + z * z)
+            )
             c, s = np.cos(yaw), np.sin(yaw)
             vx, vy = joint_qd[w, :2]
             self.velocity_sum[w] += (c * vx + s * vy, -s * vx + c * vy)
