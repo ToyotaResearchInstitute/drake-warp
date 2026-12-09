@@ -12,8 +12,8 @@ lifetimes. Keep them accurate when behavior changes.
 ```sh
 uv sync --frozen --extra examples
 uv run pytest tests -q
-uv run ruff check drake_warp tests examples
-uv run ruff format --check drake_warp tests examples
+uv run ruff check drake_warp tests examples benchmarks
+uv run ruff format --check drake_warp tests examples benchmarks
 uv run examples/stewart_platform.py --headless --test [--world-count 4]
 ```
 
@@ -29,12 +29,10 @@ on manual dispatch to a self-hosted runner. It also runs every example with
 machine without a display, set `PYGLET_HEADLESS=true` so headless runs
 render through EGL. `examples/newton_example_shim.py` runs Newton's
 own examples with this solver for manual regression checks.
-`examples/benchmark_newton_examples.py` runs every Newton example under
-DrakeWarp and MuJoCo, one at a time, and writes
-`examples/benchmark/performance.md` (whose Notes column is hand-edited and
-preserved across reruns) and `examples/benchmark/performance.json`. The
-results are machine-specific and are not committed; `examples/benchmark/`
-is gitignored.
+`benchmarks/run.py` runs every example headless at several world counts and
+saves the example's own `FrameTimer` timings, with commit and device, under
+`benchmarks/results/`; `benchmarks/plot.py` plots saved runs. The results are
+machine-specific and are not committed; `benchmarks/results/` is gitignored. Never run benchmarks alongside tests or other GPU work.
 
 After changing dependency declarations in `pyproject.toml`, run `uv lock` and
 validate a fresh frozen environment. The sdist uses an explicit include list.

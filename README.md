@@ -110,6 +110,9 @@ the solver backend using `examples/newton_example_shim.py`. For instance:
 uv run examples/newton_example_shim.py robot_anymal_c_walk
 ```
 
+[`benchmarks/`](benchmarks/README.md) times these examples against the number
+of worlds and plots the results of different commits.
+
 ## Simulation Example
 
 This is a simple example that drops a sphere onto a ground plane. See the
