@@ -4,19 +4,17 @@ The example exercises loop closures and distinct static/dynamic friction.
 The controller estimates dynamic friction from block acceleration and starts
 braking when its predicted stopping point reaches the target.
 
-With ``--world-count N``, each of the N independent worlds has its own
-platform and controller. Each starts its block at a slightly different position
-and yaw, and draws its dynamic coefficient uniformly between ``--mu-dynamic``
-and ``--mu-static``, so the slides differ. ``--mu-static`` is the same in
-every world. World 0 matches the single-world run.
+With `--world-count N`, each world has its own platform and controller.
+Each starts its block at a slightly different position and yaw, and draws
+its dynamic coefficient uniformly between `--mu-dynamic` and `--mu-static`,
+so the slides differ. `--mu-static` is the same in every world. World 0
+matches the single-world run.
 
-Run headlessly with:
-    uv run --extra examples python examples/stewart_platform.py \
-        --viewer null --test [--world-count 4]
+Run with:
+    uv run examples/stewart_platform.py --headless --test [--world-count 4]
 
-The default 3600 frames give two slides each way for ``--test``. Headless runs
-(``--viewer null`` or ``--headless``) print step timing at the end; the host
-controller's time is reported separately from the physics.
+Headless runs print timing at the end, with the host controller reported
+separately.
 """
 
 import enum
@@ -37,24 +35,19 @@ GRAVITY = 9.81  # [m/s^2]
 
 # Controller tuning. The slide slope is set by the static coefficient alone;
 # the dynamic one is estimated from how the block accelerates once it slides.
-# Tilt bound imposed by leg stroke [rad].
-MAX_TILT = np.deg2rad(38.0)
+MAX_TILT = np.deg2rad(38.0)  # tilt bound imposed by leg stroke [rad]
 # How far past `atan(mu_static)` the plate tilts, so the block still slides
 # when the two coefficients are equal [rad].
 SLIDE_MARGIN = np.deg2rad(1.0)
 TILT_RATE = np.deg2rad(5.0)  # slow ramp up to the slide slope [rad/s]
-# Return rate after stopping [rad/s].
-LEVEL_RATE = np.deg2rad(15.0)
+LEVEL_RATE = np.deg2rad(15.0)  # return rate after stopping [rad/s]
 SLEW_RATE = np.deg2rad(90.0)  # cap on how fast the plate may tilt [rad/s]
 # Angular-acceleration bound; limits normal-force transients [rad/s^2].
 SLEW_ACCEL = 10.0
-# Estimated first-order lag of the plate position servos [s].
-PLATE_LAG = 0.05
+PLATE_LAG = 0.05  # estimated first-order lag of the plate servos [s]
 SLIP_SPEED = 0.02  # speed across the plate that counts as breakaway [m/s]
 STOP_SPEED = 0.01  # speed below which the block counts as stopped [m/s]
-ESTIMATE_SPEED = (
-    0.05  # speed above which the slide is used to estimate mu [m/s]
-)
+ESTIMATE_SPEED = 0.05  # speed above which the slide estimates mu [m/s]
 ESTIMATE_TIME = 0.03  # time constant of the dynamic friction estimate [s]
 DWELL_TIME = 0.5  # pause on the level plate between slides [s]
 TARGET = 0.4  # where to stop the block, from the plate's centre [m]
@@ -71,22 +64,16 @@ SEED = 0
 class Phase(enum.Enum):
     TILT = "tilt"  # ramping up until the block breaks away
     SLIDE = "slide"  # the block is moving; hold the plate still
-    BRAKE = (
-        "brake"  # tilt to the braking slope, and hold it until the block stops
-    )
+    BRAKE = "brake"  # hold the braking slope until the block stops
     LEVEL = "level"  # the block is stopped; bring the plate back to level
 
 
 class Reading(NamedTuple):
     """Block and plate measurements for one control frame."""
 
-    position: np.ndarray  # block origin in the plate's frame [m]
-    velocity: (
-        np.ndarray
-    )  # block velocity across the plate, in the plate's frame [m/s]
-    plate_rotation: (
-        np.ndarray
-    )  # plate orientation, as a world-from-plate rotation matrix
+    position: np.ndarray  # block origin in the plate frame [m]
+    velocity: np.ndarray  # block velocity across the plate, plate frame [m/s]
+    plate_rotation: np.ndarray  # world-from-plate rotation matrix
     world_velocity: np.ndarray  # block velocity in the world frame [m/s]
 
 
@@ -358,7 +345,7 @@ class PlateController:
             - self.legs.rest_length
         )
 
-    # -- test ---------------------------------------------------------------
+    # ---- Checks ------------------------------------------------------------
 
     def record(self, reading: Reading):
         """Record how far out and how fast the block goes across the plate."""
@@ -458,10 +445,8 @@ class Example:
         self.sim_time = 0.0
         self.viewer = viewer
 
-        self.mu_static = float(getattr(args, "mu_static", 0.6)) if args else 0.6
-        self.mu_dynamic = (
-            float(getattr(args, "mu_dynamic", 0.3)) if args else 0.3
-        )
+        self.mu_static = args.mu_static if args else 0.6
+        self.mu_dynamic = args.mu_dynamic if args else 0.3
         if not 0.0 < self.mu_dynamic <= self.mu_static:
             raise ValueError(
                 "--mu-dynamic must be positive and no larger than "
@@ -597,7 +582,8 @@ class Example:
         )
         return builder, plate, block
 
-    # -- model introspection ------------------------------------------------
+    # ---- Model -------------------------------------------------------------
+
     @staticmethod
     def _plate_half_thickness(builder) -> float:
         """Half-height of the plate disc, so the block can be seated on it."""
@@ -627,9 +613,7 @@ class Example:
         base_q = self.model.body_q.numpy()[_find(self.model.body_label, "base")]
 
         def joint(name: str) -> int:
-            return next(
-                i for i, label in enumerate(labels) if label.endswith(name)
-            )
+            return _find(labels, name)
 
         base_anchor, plate_anchor, rest_length, actuator_coord = [], [], [], []
         for leg in range(6):
@@ -647,7 +631,7 @@ class Example:
             float(self.model.body_q.numpy()[self.plate][2]),
         )
 
-    # -- sensing ------------------------------------------------------------
+    # ---- Sensing -----------------------------------------------------------
 
     def read_bodies(self) -> tuple[np.ndarray, np.ndarray]:
         """Copy every world's body poses and velocities to the host."""
@@ -674,9 +658,7 @@ class Example:
         origin = body_q[plate_index][:3]
         com = origin + rot @ self.plate_com
 
-        block_p = body_q[block_index][
-            :3
-        ]  # the box's centre of mass is its origin
+        block_p = body_q[block_index][:3]  # the box's COM is its origin
         v_plate, w_plate = body_qd[plate_index][:3], body_qd[plate_index][3:]
         relative = (
             body_qd[block_index][:3]
@@ -690,15 +672,14 @@ class Example:
             body_qd[block_index][:3].copy(),
         )
 
-    # -- simulation ---------------------------------------------------------
+    # ---- Simulation --------------------------------------------------------
 
     def capture(self):
+        self.graph = None
         if wp.get_device().is_cuda:
             with wp.ScopedCapture() as capture:
                 self.simulate()
             self.graph = capture.graph
-        else:
-            self.graph = None
 
     def simulate(self):
         for _ in range(self.sim_substeps):
@@ -739,7 +720,7 @@ class Example:
         self.viewer.log_contacts(self.contacts, self.state_0)
         self.viewer.end_frame()
 
-    # -- test ---------------------------------------------------------------
+    # ---- Checks ------------------------------------------------------------
 
     def test_post_step(self):
         body_q, body_qd = self.read_bodies()

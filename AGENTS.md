@@ -14,7 +14,7 @@ uv sync --frozen --extra examples
 uv run pytest tests -q
 uv run ruff check drake_warp tests examples
 uv run ruff format --check drake_warp tests examples
-uv run --extra examples python examples/stewart_platform.py --viewer null --num-frames 3600 --test
+uv run examples/stewart_platform.py --headless --test [--world-count 4]
 ```
 
 The core package and the test suite must not depend on the `examples` extra
@@ -24,8 +24,10 @@ Solver tests run on the CPU and on every CUDA architecture present. Host CI
 (`checks.yml`) runs the CPU suite with `CUDA_VISIBLE_DEVICES=""`. CPU runs
 launch tiled kernels with one lane per block, so they do not validate the
 cooperative multi-lane paths; the GPU suite (`cuda.yml`) does, and runs only
-on manual dispatch to a self-hosted runner. Use headless examples; never open a viewer
-during unattended validation. `examples/newton_example_shim.py` runs Newton's
+on manual dispatch to a self-hosted runner. It also runs every example with
+`--headless --test`. Never open a viewer during unattended validation; on a
+machine without a display, set `PYGLET_HEADLESS=true` so headless runs
+render through EGL. `examples/newton_example_shim.py` runs Newton's
 own examples with this solver for manual regression checks.
 `examples/benchmark_newton_examples.py` runs every Newton example under
 DrakeWarp and MuJoCo, one at a time, and writes

@@ -14,14 +14,11 @@ With `--world-count N`, each world places the nut, the bolt, and the goal at
 its own positions and yaws, so the arms take different paths and thread from
 different starting phases. World 0 matches the single-world run.
 
-Run headlessly with:
-    uv run --extra examples python examples/nut_bolt_assembly.py \
-        --viewer null --test [--world-count 4]
+Run with:
+    uv run examples/nut_bolt_assembly.py --headless --test [--world-count 4]
 
-The default 2400 frames give every world time to finish for `--test`; a
-layout that starts in an unfavourable thread phase takes an extra stroke.
-Headless runs (`--viewer null` or `--headless`) print step timing at the end,
-with the task controller and its inverse kinematics reported separately.
+Headless runs print timing at the end, with the task controller and its
+inverse kinematics reported separately.
 """
 
 import tempfile
@@ -39,7 +36,7 @@ from frame_timer import FrameTimer
 
 from drake_warp import DrakeParams, SolverDrake
 
-# ---- Parts ---------------------------------------------------------------
+# ---- Parts -----------------------------------------------------------------
 FACTORY_REPO = "https://github.com/isaac-sim/IsaacGymEnvs.git"
 FACTORY_FOLDER = "assets/factory/mesh/factory_nut_bolt"
 BOLT_FILE = "factory_bolt_m20_loose.obj"
@@ -54,7 +51,7 @@ NUT_HALF_HEIGHT = 0.008  # [m]
 NUT_SEATED_Z = 0.028  # nut centre in the mesh files' assembled frame [m]
 CONTACT_GAP = 1.0e-3  # contact detection gap of the nut and bolt [m]
 
-# ---- Layout: table top at z = 0, robot base at the origin [m] -------------
+# ---- Layout: table top at z = 0, robot base at the origin [m] --------------
 TABLE_CENTER = (0.3, 0.0)  # [m]
 TABLE_HALF = (0.5, 0.6, 0.025)  # half-extents; the table stands on the floor
 WORLD_SPACING = 1.5  # display-only pitch of the worlds' grid [m]
@@ -67,7 +64,7 @@ BOLT_GOAL = (0.35, 0.30)
 LAYOUT_JITTER = 0.05  # [m]
 SEED = 0
 
-# ---- Robot ---------------------------------------------------------------
+# ---- Robot -----------------------------------------------------------------
 ARM_KE = (1500.0, 1500.0, 1200.0, 1200.0, 400.0, 400.0, 200.0)  # [N·m/rad]
 ARM_KD = (60.0, 60.0, 50.0, 50.0, 15.0, 15.0, 8.0)  # [N·m·s/rad]
 ARM_ARMATURE = (0.3, 0.3, 0.3, 0.3, 0.11, 0.11, 0.11)  # [kg·m²]
@@ -78,7 +75,7 @@ FINGER_KD = 50.0  # [N·s/m]
 FINGER_ARMATURE = 0.15  # [kg]
 GRIP_FORCE = 30.0  # per-finger effort limit, so the squeeze on the nut [N]
 
-# ---- Task ----------------------------------------------------------------
+# ---- Task ------------------------------------------------------------------
 GRASP_HEIGHT = 2.5e-3  # tool point above the nut centre when grasping [m]
 APPROACH_HEIGHT = 0.06  # clearance for moves over the parts [m]
 CARRY_HEIGHT = 0.15  # bolt underside above the table while carried [m]
@@ -90,7 +87,7 @@ PRELOAD = 0.5e-3  # tool commanded this far below the nut while threading [m]
 ENGAGED = 8.0e-3  # threaded depth that ends threading [m]
 MAX_STROKES = 6
 
-# ---- Collision budgets, per world -----------------------------------------
+# ---- Collision budgets, per world ------------------------------------------
 # Newton's contact and triangle-pair buffers are shared by all worlds, so each
 # is sized as its per-world budget times the world count. Newton's own
 # triangle-pair estimate does not grow with the world count, and an overflow

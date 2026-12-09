@@ -27,8 +27,11 @@ Add `--extra examples` to install the example dependencies.
 
 ## Examples
 
-Install the example dependencies once with `uv sync --extra examples`.
-Add `--viewer null --test` to run headless, and `--help` to list the options.
+Install the example dependencies once with `uv sync --extra examples`, then
+run an example with, for instance, `uv run examples/clutter.py`. Add
+`--headless --test` to run without a window and check the result,
+`--world-count N` to simulate N worlds at once, and `--help` to list the
+options. Headless runs print timing at the end.
 
 <table>
   <tr>
@@ -73,6 +76,28 @@ Add `--viewer null --test` to run headless, and `--help` to list the options.
     <td align="center" width="50%">
       <b>Nut and bolt assembly.</b> A Franka FR3 threads a nut onto a bolt using SDF thread contact.<br>
       <code>uv run examples/nut_bolt_assembly.py</code>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <a href="examples/g1_locomotion.py">
+        <img width="420" src="docs/images/examples/g1_locomotion.jpg" alt="G1 locomotion">
+      </a>
+    </td>
+    <td align="center" width="50%">
+      <a href="examples/allegro_hand.py">
+        <img width="420" src="docs/images/examples/allegro_hand.jpg" alt="Allegro hand">
+      </a>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <b>G1 locomotion.</b> Unitree G1 humanoids follow random velocity commands under a pretrained policy.<br>
+      <code>uv run examples/g1_locomotion.py</code>
+    </td>
+    <td align="center" width="50%">
+      <b>Allegro hand.</b> Allegro hands flail at random around a cube.<br>
+      <code>uv run examples/allegro_hand.py</code>
     </td>
   </tr>
 </table>

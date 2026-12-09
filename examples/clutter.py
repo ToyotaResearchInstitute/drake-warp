@@ -4,16 +4,14 @@ Adapted from the clutter example in https://arxiv.org/abs/2312.03908 (Section
 XII-A). Four columns of 10 objects, alternating 10 cm diameter spheres and 10 cm
 cubes, fall into an open 80 x 80 x 80 cm box.
 
-With ``--world-count N``, each of the N independent worlds draws its own lateral
-jitter and orientations, so the piles settle differently. World 0 matches the
+With `--world-count N`, each world draws its own lateral jitter and
+orientations, so the piles settle differently. World 0 matches the
 single-world run.
 
-Run headlessly with:
-    uv run --extra examples python examples/clutter.py \
-        --viewer null --test [--world-count 4]
+Run with:
+    uv run examples/clutter.py --headless --test [--world-count 4]
 
-The default 200 frames give the piles time to settle for ``--test``. Headless
-runs (``--viewer null`` or ``--headless``) print step timing at the end.
+Headless runs print timing at the end.
 """
 
 import newton
