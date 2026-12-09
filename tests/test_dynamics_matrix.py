@@ -3,7 +3,7 @@
 J stacks the COM Jacobians J_B (v ↦ V_WBcm_W) and M_BBcm_W is body B's 6x6
 spatial inertia about Bcm, expressed in W, in [linear; angular] order
 (`body_I_s` in code). The spatial inertias are block diagonal, so the
-contraction reads `body_I_s` directly. M is dense within an articulation and
+contraction reads `body_I_s` directly. M couples DOFs on the same tree path and
 depends on q. Tests compare the contraction with NumPy and with independent
 free-body and planar two-link mechanics, including kinetic energy and offset
 COMs.
@@ -56,29 +56,20 @@ def _assemble_full_jacobian(patches):
 
 def _articulation_blocks(fm, model):
     """Return `(J, blockdiag(M_BBcm_W), M)` per articulation as NumPy arrays."""
-    J = fm.J.numpy()
-    M = fm.M.numpy()
+    blocks = fixtures.dense_articulation_jacobians(fm)
+    mass_blocks = fixtures.dense_mass_blocks(fm)
     I_s = fm.body_I_s.numpy()
     # J and M are laid out over the trimmed joint range: a loop closure is
     # inside Newton's `articulation_start` range but is no tree edge and owns
     # no row of either. See `intake.tree.tree_articulation_joints`.
     art_first = fm.tree_articulation_first.numpy()
-    J_start = fm.articulation_J_start.numpy()
-    M_start = fm.articulation_M_start.numpy()
-    J_rows = fm.articulation_J_rows.numpy()
-    J_cols = fm.articulation_J_cols.numpy()
     joint_child = model.joint_child.numpy()
 
     out = []
     for art in range(int(model.articulation_count)):
-        rows, cols = int(J_rows[art]), int(J_cols[art])
-        j0, m0 = int(J_start[art]), int(M_start[art])
-        # J's articulation block is column major, so the flat run reshapes as
-        # (cols, rows) and transposes back.
-        J_art = (
-            J[j0 : j0 + rows * cols].reshape(cols, rows).T.astype(np.float64)
-        )
-        M_art = M[m0 : m0 + cols * cols].reshape(cols, cols).astype(np.float64)
+        J_art = blocks[art]
+        rows = J_art.shape[0]
+        M_art = mass_blocks[art]
         spatial_inertia_art = np.zeros((rows, rows), dtype=np.float64)
         for slot in range(rows // 6):
             body = int(joint_child[int(art_first[art]) + slot])
@@ -221,11 +212,7 @@ def _mass_matrix_at(patches, scene_state, control, q):
         patches, scene_state, None, control=control, dt=0.005
     )
     wp.synchronize_device(patches.dynamics.device)
-    return (
-        patches.dynamics.free_motion.M.numpy()[:4]
-        .reshape(2, 2)
-        .astype(np.float64)
-    )
+    return fixtures.dense_mass_blocks(patches.dynamics.free_motion)[0]
 
 
 def test_double_pendulum_mass_matrix_is_coupled(test, device):
@@ -317,13 +304,12 @@ def test_kinetic_energy_matches_joint_space_mass_matrix(test, device):
         _assemble_full_jacobian(patches)
         wp.synchronize_device(device)
 
-        M = fm.M.numpy()[:4].reshape(2, 2).astype(np.float64)
+        M = fixtures.dense_mass_blocks(fm)[0]
         qd64 = qd.astype(np.float64)
         t_joint = 0.5 * qd64 @ M @ qd64
 
         # Same energy from J: V = J qd, then 0.5 * V' spatial_inertia V with spatial_inertia block diagonal.
-        # The 12 x 2 block is stored column major.
-        J = fm.J.numpy()[: 12 * 2].reshape(2, 12).T.astype(np.float64)
+        J = fixtures.dense_articulation_jacobians(fm)[0]
         V = J @ qd64
         I_s = fm.body_I_s.numpy()
         t_spatial = 0.0
@@ -387,55 +373,59 @@ def test_offset_com_free_body_jacobian_is_the_identity(test, device):
     assert np.abs(M_art[3:, 3:] - np.diag(np.diag(M_art[3:, 3:]))).max() > 1e-6
 
 
-def test_ancestor_walk_jacobian_matches_the_support_mask_kernel(
-    test, device, scene_name
-):
-    """Both Jacobian kernels build the same J, with and without a body mask.
-
-    Articulations of more than 64 joints use a Jacobian kernel that walks the
-    ancestors instead of reading support bitmasks. These models are small, so
-    the test clears `support_masks_valid` to force that kernel, and runs each
-    kernel in turn. J is filled with a sentinel first so a column
-    one kernel skips or an extra column it writes shows up, and the second pass
-    masks every other body, whose rows must keep the sentinel.
-    """
-    scene = getattr(fixtures, scene_name)(device=device, num_worlds=1)
-    model = scene.newton_model
-    fm = _compute(scene).dynamics.free_motion
-    assert fm.support_masks_valid
-    sentinel = 7.0
-    masks = {
-        "all bodies": None,
-        "every other body": wp.array(
-            np.arange(model.body_count) % 2, dtype=wp.int32, device=device
-        ),
-    }
-
-    def build(mask):
-        fm.J.fill_(sentinel)
-        fm.assemble_jacobian(body_active=mask)
-        wp.synchronize_device(device)
-        return fm.J.numpy().copy()
-
-    for label, mask in masks.items():
-        expected = build(mask)
-        fm.support_masks_valid = False
-        try:
-            actual = build(mask)
-        finally:
-            fm.support_masks_valid = True
-        assert (expected != sentinel).any(), label
-        np.testing.assert_allclose(
-            actual,
-            expected,
-            rtol=0.0,
-            atol=1e-6,
-            err_msg=f"{scene_name}: {label}",
-        )
+def test_packed_mass_on_two_branching_worlds(test, device):
+    """M and A match independent dense dynamics at two distinct poses."""
+    scene = fixtures.branching_tree(depth=2, branch=2, device=device)
+    model, state = scene.newton_model, scene.newton_state
+    rng = np.random.default_rng(47)
+    q = state.joint_q.numpy()
+    revolute = model.joint_type.numpy() == newton.JointType.REVOLUTE
+    coords = model.joint_q_start.numpy()[:-1][revolute]
+    q[coords] = rng.uniform(-1, 1, len(coords))
+    state.joint_q.assign(q)
+    v = rng.uniform(-1, 1, model.joint_dof_count).astype(np.float32)
+    state.joint_qd.assign(v)
+    newton.eval_fk(model, state.joint_q, state.joint_qd, state)
+    # Take the independent rigid-body reference with zero armature, then
+    # exercise distinct live diagonal additions in both replicas.
+    model.joint_armature.zero_()
+    ref = newton.eval_mass_matrix(model, state).numpy().astype(np.float64)
+    armature = rng.uniform(0.01, 0.1, v.size).astype(np.float32)
+    damping = rng.uniform(1.0, 5.0, v.size).astype(np.float32)
+    model.joint_armature.assign(armature)
+    model.joint_damping.assign(damping)
+    patches = _compute(scene)
+    dyn = patches.dynamics
+    fm = dyn.free_motion
+    # Six root DOFs give 21 triangular entries. Each branch adds 7 + 8.
+    test.assertEqual(fm.M.shape, (2, 51))
+    np.testing.assert_allclose(
+        fixtures.dense_mass_blocks(fm), ref, atol=1e-6, rtol=1e-5
+    )
+    n = 10
+    diagonal = (armature + 0.005 * damping).reshape(2, n)
+    A = ref.copy()
+    A[:, np.arange(n), np.arange(n)] += diagonal
+    np.testing.assert_allclose(
+        dyn.dense_matrix().numpy(), A, atol=1e-6, rtol=1e-5
+    )
+    velocity = v.reshape(2, n)
+    momentum = (ref @ velocity[:, :, None])[:, :, 0]
+    momentum += armature.reshape(2, n) * velocity
+    momentum += 0.005 * fm.joint_tau.numpy().reshape(2, n)
+    np.testing.assert_allclose(
+        dyn.r.numpy().reshape(2, n), momentum, atol=1e-6, rtol=1e-5
+    )
 
 
 devices = get_test_devices()
 
+add_function_test(
+    TestDrakeDynamicsMatrix,
+    "test_packed_mass_on_two_branching_worlds",
+    test_packed_mass_on_two_branching_worlds,
+    devices=devices,
+)
 add_function_test(
     TestDrakeDynamicsMatrix,
     "test_mass_matrix_equals_Jt_blockdiag_J_free_cube",
@@ -500,28 +490,6 @@ add_function_test(
     "test_offset_com_free_body_jacobian_is_the_identity",
     test_offset_com_free_body_jacobian_is_the_identity,
     devices=devices,
-)
-
-add_function_test(
-    TestDrakeDynamicsMatrix,
-    "test_ancestor_walk_jacobian_matches_the_support_mask_kernel_branching_tree",
-    test_ancestor_walk_jacobian_matches_the_support_mask_kernel,
-    devices=devices,
-    scene_name="branching_tree",
-)
-add_function_test(
-    TestDrakeDynamicsMatrix,
-    "test_ancestor_walk_jacobian_matches_the_support_mask_kernel_multi_joints",
-    test_ancestor_walk_jacobian_matches_the_support_mask_kernel,
-    devices=devices,
-    scene_name="multi_joints",
-)
-add_function_test(
-    TestDrakeDynamicsMatrix,
-    "test_ancestor_walk_jacobian_matches_the_support_mask_kernel_closure_onto_a_branching_body",
-    test_ancestor_walk_jacobian_matches_the_support_mask_kernel,
-    devices=devices,
-    scene_name="closure_onto_a_branching_body",
 )
 
 

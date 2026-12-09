@@ -27,8 +27,11 @@ Add `--extra examples` to install the example dependencies.
 
 ## Examples
 
-Install the example dependencies once with `uv sync --extra examples`.
-Add `--viewer null --test` to run headless, and `--help` to list the options.
+Install the example dependencies once with `uv sync --extra examples`, then
+run an example with, for instance, `uv run examples/clutter.py`. Add
+`--headless --test` to run without a window and check the result,
+`--world-count N` to simulate N worlds at once, and `--help` to list the
+options. Headless runs print timing at the end.
 
 <table>
   <tr>
@@ -75,6 +78,28 @@ Add `--viewer null --test` to run headless, and `--help` to list the options.
       <code>uv run examples/nut_bolt_assembly.py</code>
     </td>
   </tr>
+  <tr>
+    <td align="center" width="50%">
+      <a href="examples/g1_locomotion.py">
+        <img width="420" src="docs/images/examples/g1_locomotion.jpg" alt="G1 locomotion">
+      </a>
+    </td>
+    <td align="center" width="50%">
+      <a href="examples/leap_hand.py">
+        <img width="420" src="docs/images/examples/leap_hand.jpg" alt="LEAP hand">
+      </a>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <b>G1 locomotion.</b> Unitree G1 humanoids follow random velocity commands under a policy trained in <a href="https://github.com/mujocolab/mjlab">mjlab</a>.<br>
+      <code>uv run examples/g1_locomotion.py</code>
+    </td>
+    <td align="center" width="50%">
+      <b>LEAP hand.</b> LEAP hands flail at random around a cube.<br>
+      <code>uv run examples/leap_hand.py</code>
+    </td>
+  </tr>
 </table>
 
 You can also run many of the [Newton
@@ -84,6 +109,9 @@ the solver backend using `examples/newton_example_shim.py`. For instance:
 ```sh
 uv run examples/newton_example_shim.py robot_anymal_c_walk
 ```
+
+[`benchmarks/`](benchmarks/README.md) times these examples against the number
+of worlds and plots the results of different commits.
 
 ## Simulation Example
 
