@@ -43,4 +43,4 @@ local_review/
 .pypirc
 
 # Local benchmark results (machine-specific)
-examples/benchmark/
+benchmarks/results/

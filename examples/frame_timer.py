@@ -3,10 +3,16 @@
 The physics section of each frame is bracketed by `wp.synchronize_device`, so
 its time covers all device work the frame launched. Host sections, such as a
 controller that runs between frames, are timed separately.
+
+If the environment variable `DRAKE_WARP_TIMING_JSON` names a file, `print`
+also writes the frame times there as JSON; `benchmarks/run.py` uses this.
 """
 
 import contextlib
+import json
+import os
 import time
+from pathlib import Path
 
 import numpy as np
 import warp as wp
@@ -113,3 +119,15 @@ class FrameTimer:
                 f"  {name} (host, excluded above) [ms]: "
                 + self._distribution(seconds)
             )
+        if path := os.environ.get("DRAKE_WARP_TIMING_JSON"):
+            record = {
+                "device": device.name,
+                "world_count": n,
+                "frames": frames,
+                "steps": steps,
+                "warmup_frames": self.warmup,
+                "sim_seconds": sim,
+                "physics_seconds": self.physics_seconds,
+                "host_seconds": self.host_seconds,
+            }
+            Path(path).write_text(json.dumps(record))
