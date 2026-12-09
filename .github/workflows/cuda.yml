@@ -33,8 +33,8 @@ jobs:
         run: uv run --frozen examples/nut_bolt_assembly.py --headless --test --world-count 4
       - name: G1 locomotion example
         run: uv run --frozen examples/g1_locomotion.py --headless --test --world-count 4
-      - name: Allegro hand example
-        run: uv run --frozen examples/allegro_hand.py --headless --test --world-count 4
+      - name: LEAP hand example
+        run: uv run --frozen examples/leap_hand.py --headless --test --world-count 4
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:

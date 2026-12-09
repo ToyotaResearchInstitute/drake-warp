@@ -85,19 +85,19 @@ options. Headless runs print timing at the end.
       </a>
     </td>
     <td align="center" width="50%">
-      <a href="examples/allegro_hand.py">
-        <img width="420" src="docs/images/examples/allegro_hand.jpg" alt="Allegro hand">
+      <a href="examples/leap_hand.py">
+        <img width="420" src="docs/images/examples/leap_hand.jpg" alt="LEAP hand">
       </a>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
-      <b>G1 locomotion.</b> Unitree G1 humanoids follow random velocity commands under a pretrained policy.<br>
+      <b>G1 locomotion.</b> Unitree G1 humanoids follow random velocity commands under a policy trained in mjlab.<br>
       <code>uv run examples/g1_locomotion.py</code>
     </td>
     <td align="center" width="50%">
-      <b>Allegro hand.</b> Allegro hands flail at random around a cube.<br>
-      <code>uv run examples/allegro_hand.py</code>
+      <b>LEAP hand.</b> LEAP hands flail at random around a cube.<br>
+      <code>uv run examples/leap_hand.py</code>
     </td>
   </tr>
 </table>

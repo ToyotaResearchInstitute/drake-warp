@@ -1,46 +1,49 @@
-"""Allegro hands flail at random around a cube.
+"""LEAP hands flail at random around a cube.
 
-The Allegro hand and cube come from `newton-assets`. Each finger joint
-tracks a smooth random target about a curled pose, so the fingers knock the
-cube about without grasping it. The palm faces up, tipped so the cube rests
-in the corner between the curled fingers and the thumb. A cube that falls
-out of its hand is dropped back in.
+The LEAP hand comes from MuJoCo Menagerie, with its own finger drives. Each
+finger joint tracks a smooth random target about a curled pose, so the
+fingers knock the cube about without grasping it. The palm faces up, tipped
+so the cube rests against the curled fingers, with the thumb behind it. A
+cube that falls out of its hand is dropped back in.
 
 Run with:
-    uv run examples/allegro_hand.py --headless --test [--world-count 4]
+    uv run examples/leap_hand.py --headless --test [--world-count 4]
 
 Headless runs print timing at the end.
 """
 
 import newton
 import newton.examples
-import newton.utils
 import numpy as np
 import warp as wp
 from frame_timer import FrameTimer
 
 from drake_warp import SolverDrake
 
-ASSET = "wonik_allegro"
-MODEL_FILE = "usd/allegro_left_hand_with_cube.usda"
+MENAGERIE_REPO = "https://github.com/google-deepmind/mujoco_menagerie.git"
+MENAGERIE_COMMIT = "526cc497b73413ecd990200b926be9357c6e6b26"
+MODEL_FOLDER = "leap_hand"
+MODEL_FILE = "right_hand.xml"
 
-# Finger drives, per joint [N·m/rad], [N·m·s/rad], and [kg·m²].
-FINGER_KE = 150.0
-FINGER_KD = 5.0
-FINGER_ARMATURE = 1.0e-2
 # Mean finger pose [rad] and the amplitude of the motion about it [rad], by
-# joint number within a finger: the spread, then three flexions.
-CAGE_Q = (0.0, 0.9, 0.9, 0.9)
-THUMB_CAGE_Q = (1.2, 0.3, 0.6, 0.6)
-AMPLITUDE = (0.2, 0.4, 0.4, 0.4)
+# joint name: flexion at the knuckle (mcp), spread (rot), and flexion of the
+# two outer joints (pip, dip); the thumb's four joints, base first.
+CAGE_Q = {"mcp": 0.9, "rot": 0.0, "pip": 0.6, "dip": 0.6}
+THUMB_CAGE_Q = {"cmc": 1.0, "axl": 0.6, "mcp": 0.3, "ipl": 0.6}
+AMPLITUDE = {"mcp": 0.45, "rot": 0.2, "pip": 0.6, "dip": 0.6}
+THUMB_AMPLITUDE = {"cmc": 0.2, "axl": 0.2, "mcp": 0.6, "ipl": 0.8}
 FREQUENCY = (0.5, 2.0)  # range of the motion's frequencies [Hz]
 SEED = 0
 
-# Hand rotation about the world x and y axes, through the palm origin. It
-# tips the fingertips and the thumb side of the palm down [rad].
-HAND_TILT = (0.5, -0.5)
-# Cube start in the palm frame: x toward the fingertips, z out of the palm.
-CUBE_IN_PALM = (0.01, 0.0, 0.06)  # [m]
+# The hand model has its palm facing up, with the fingers along +x and the
+# thumb opposite them. HAND_PITCH turns it about the world y axis, through
+# the cube's start, to tip the fingertips down [rad].
+HAND_PITCH = 0.65
+CUBE_START = (-0.045, 0.035, 0.17)  # in the untilted hand's frame [m]
+CUBE_HALF_WIDTH = 0.025  # [m]
+CUBE_DENSITY = 500.0  # [kg/m³]
+CUBE_MU = 0.5  # [-]
+CUBE_COLOR = (0.9, 0.45, 0.1)
 SPAWN_LIFT = 0.03  # respawned cubes drop from this high above the start [m]
 DROPPED = 0.15  # a cube this far from its spawn point has dropped [m]
 CONTACT_GAP = 0.01  # [m]
@@ -135,9 +138,9 @@ class Example:
         )
 
         hand = self._build_hand()
-        tilt = wp.quat_rpy(*HAND_TILT, 0.0)
-        p_palm = hand.body_q[self.palm].p
-        xform = wp.transform(p_palm - wp.quat_rotate(tilt, p_palm), tilt)
+        tilt = wp.quat_from_axis_angle(wp.vec3(0.0, 1.0, 0.0), HAND_PITCH)
+        p_cube = wp.vec3(*CUBE_START)
+        xform = wp.transform(p_cube - wp.quat_rotate(tilt, p_cube), tilt)
         builder = newton.ModelBuilder(up_axis=newton.Axis.Z)
         for _ in range(self.world_count):
             builder.add_world(hand, xform=xform)
@@ -173,66 +176,57 @@ class Example:
 
         self.viewer.set_model(self.model)
         self.viewer.set_world_offsets((WORLD_SPACING, WORLD_SPACING, 0.0))
-        self.viewer.set_camera(wp.vec3(0.25, -0.35, 0.75), -35.0, 125.0)
+        self.viewer.set_camera(wp.vec3(0.22, -0.3, 0.38), -35.0, 125.0)
         self.capture()
 
     def _build_hand(self) -> newton.ModelBuilder:
-        """Load a hand and its cube, and set up the finger drives."""
+        """Load a hand, set its finger targets, and add a cube above it."""
         hand = newton.ModelBuilder(up_axis=newton.Axis.Z)
         hand.default_shape_cfg.gap = CONTACT_GAP
-        hand.add_usd(
-            str(newton.utils.download_asset(ASSET) / MODEL_FILE),
-            enable_self_collisions=False,
-            ignore_paths=[".*Dummy", ".*CollisionPlane"],
-            hide_collision_shapes=True,
-            load_static_visual_shapes=False,
+        folder = newton.examples.download_external_git_folder(
+            MENAGERIE_REPO, MODEL_FOLDER, ref=MENAGERIE_COMMIT
         )
+        hand.add_mjcf(str(folder / MODEL_FILE), enable_self_collisions=False)
+
+        # Finger joints are labelled `<finger>_<joint>`, the thumb `th`.
+        coords, cage, amplitude = [], [], []
+        for j in range(hand.joint_count):
+            if hand.joint_type[j] != newton.JointType.REVOLUTE:
+                continue
+            finger, joint = hand.joint_label[j].rsplit("/", 1)[-1].split("_")
+            thumb = finger == "th"
+            q = (THUMB_CAGE_Q if thumb else CAGE_Q)[joint]
+            coord = hand.joint_q_start[j]
+            hand.joint_q[coord] = q
+            hand.joint_target_q[coord] = q
+            coords.append(coord)
+            cage.append(q)
+            amplitude.append((THUMB_AMPLITUDE if thumb else AMPLITUDE)[joint])
+        self.finger_coord = wp.array(coords, dtype=wp.int32)
+        self.cage_q = wp.array(cage, dtype=wp.float32)
+        self.amplitude = wp.array(amplitude, dtype=wp.float32)
 
         # The cube is the last body, on the last joint, a free joint, and
         # is its own articulation.
-        self.cube_body = hand.body_count - 1
+        self.cube_body = hand.add_body(
+            xform=wp.transform(wp.vec3(*CUBE_START)), label="cube"
+        )
+        h = CUBE_HALF_WIDTH
+        hand.add_shape_box(
+            self.cube_body,
+            hx=h,
+            hy=h,
+            hz=h,
+            cfg=newton.ModelBuilder.ShapeConfig(
+                density=CUBE_DENSITY, mu=CUBE_MU, gap=CONTACT_GAP
+            ),
+            color=CUBE_COLOR,
+        )
         cube_joint = hand.joint_count - 1
         self.cube_coord = hand.joint_q_start[cube_joint]
         self.cube_dof = hand.joint_qd_start[cube_joint]
         self.cube_articulation = hand.articulation_count - 1
         self.articulations_per_world = hand.articulation_count
-
-        # Square the cube up on the palm.
-        self.palm = next(
-            b
-            for b, label in enumerate(hand.body_label)
-            if label.endswith("/palm_link")
-        )
-        X_WP = hand.body_q[self.palm]
-        X_WC = wp.transform(
-            wp.transform_point(X_WP, wp.vec3(*CUBE_IN_PALM)), X_WP.q
-        )
-        hand.joint_q[self.cube_coord : self.cube_coord + 7] = list(X_WC)
-
-        # Finger joints are labelled `<finger>_joint_<number>`.
-        position = int(newton.JointTargetMode.POSITION)
-        coords, cage, amplitude = [], [], []
-        for j in range(hand.joint_count):
-            if hand.joint_type[j] != newton.JointType.REVOLUTE:
-                continue
-            finger, _, number = (
-                hand.joint_label[j].rsplit("/", 1)[-1].split("_")
-            )
-            number = int(number)
-            q = (THUMB_CAGE_Q if finger == "thumb" else CAGE_Q)[number]
-            coord, dof = hand.joint_q_start[j], hand.joint_qd_start[j]
-            hand.joint_q[coord] = q
-            hand.joint_target_q[coord] = q
-            hand.joint_target_ke[dof] = FINGER_KE
-            hand.joint_target_kd[dof] = FINGER_KD
-            hand.joint_armature[dof] = FINGER_ARMATURE
-            hand.joint_target_mode[dof] = position
-            coords.append(coord)
-            cage.append(q)
-            amplitude.append(AMPLITUDE[number])
-        self.finger_coord = wp.array(coords, dtype=wp.int32)
-        self.cage_q = wp.array(cage, dtype=wp.float32)
-        self.amplitude = wp.array(amplitude, dtype=wp.float32)
         return hand
 
     def capture(self):
@@ -327,13 +321,13 @@ class Example:
         self.cube_turn += np.linalg.norm(omega, axis=1) * self.frame_dt
 
     def test_final(self):
-        """Cubes rarely fall out, and every one is knocked about.
+        """Cubes seldom fall out, and every one is knocked about.
 
-        Over the default 20 s, about one hand in three drops its cube, and
-        each cube turns four to seven revolutions.
+        Over the default 20 s, hands drop their cubes about 0.45 times each,
+        and each cube turns 2.5 to 10 revolutions.
         """
         drops = int(self.drops.numpy().sum())
-        allowed = 1 + self.world_count // 2
+        allowed = 1 + self.world_count
         if not drops <= allowed:
             raise ValueError(f"{drops} cubes dropped, more than {allowed}")
         if not np.all(np.isfinite(self.state_0.body_q.numpy())):
