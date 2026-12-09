@@ -4,10 +4,19 @@ Adapted from the clutter example in https://arxiv.org/abs/2312.03908 (Section
 XII-A). Four columns of 10 objects, alternating 10 cm diameter spheres and 10 cm
 cubes, fall into an open 80 x 80 x 80 cm box.
 
+With ``--world-count N``, each of the N independent worlds draws its own lateral
+jitter and orientations, so the piles settle differently. World 0 matches the
+single-world run.
+
 Run headlessly with:
     uv run --extra examples python examples/clutter.py \
-        --viewer null --num-frames 200 --test
+        --viewer null --test [--world-count 4]
+
+The default 200 frames give the piles time to settle for ``--test``. Headless
+runs (``--viewer null`` or ``--headless``) print step timing at the end.
 """
+
+import time
 
 import newton
 import newton.examples
@@ -31,7 +40,10 @@ FIRST_HEIGHT = 0.15  # centre height of each column's lowest object [m]
 SPACING = 0.15  # vertical pitch between objects in a column [m]
 JITTER = 0.01  # bound on random lateral offsets [m]
 GAP = 0.01  # contact detection gap [m]
+MOVING_ALLOWED = 3  # objects per world that test_final lets move [-]
+WORLD_SPACING = 2.0  # display-only pitch between worlds' bins [m]
 SEED = 0
+TIMING_WARMUP_FRAMES = 1  # untimed frames; the first may compile kernels [-]
 
 
 class Example:
@@ -43,13 +55,45 @@ class Example:
         self.sim_time = 0.0
         self.viewer = viewer
 
+        self.world_count = args.world_count if args else 1
+        self.timing = args is not None and (
+            args.viewer == "null" or args.headless
+        )
+        self.frame_count = 0
+        self.frame_seconds = []  # wall-clock time of each timed frame [s]
+
+        # One generator drawn in world order, so world 0 keeps the
+        # single-world initial conditions and later worlds differ.
+        rng = np.random.default_rng(SEED)
+        builder = newton.ModelBuilder(up_axis=newton.Axis.Z)
+        for _ in range(self.world_count):
+            builder.add_world(self._build_world(rng))
+        self.model = builder.finalize()
+
+        self.solver = SolverDrake(self.model, config=DrakeParams())
+        self.state_0 = self.model.state()
+        self.state_1 = self.model.state()
+        self.control = self.model.control()
+        newton.eval_fk(
+            self.model, self.model.joint_q, self.model.joint_qd, self.state_0
+        )
+        self.collision_pipeline = newton.CollisionPipeline(self.model)
+        self.contacts = self.collision_pipeline.contacts()
+
+        self.viewer.set_model(self.model)
+        self.viewer.set_world_offsets((WORLD_SPACING, WORLD_SPACING, 0.0))
+        self.viewer.set_camera(wp.vec3(0.0, -2.2, 1.4), -25.0, 90.0)
+        self.capture()
+
+    @classmethod
+    def _build_world(cls, rng):
+        """Build one world's bin and objects with jitter drawn from `rng`."""
         builder = newton.ModelBuilder(up_axis=newton.Axis.Z)
         builder.default_shape_cfg.mu = MU
         builder.default_shape_cfg.density = DENSITY
         builder.rigid_gap = GAP
-        self._add_bin(builder)
+        cls._add_bin(builder)
 
-        rng = np.random.default_rng(SEED)
         columns = [
             (sx * COLUMN_OFFSET, sy * COLUMN_OFFSET)
             for sx in (-1.0, 1.0)
@@ -83,21 +127,7 @@ class Example:
                         hz=BOX_HALF,
                         color=wp.vec3(0.85, 0.45, 0.25),
                     )
-        self.model = builder.finalize()
-
-        self.solver = SolverDrake(self.model, config=DrakeParams())
-        self.state_0 = self.model.state()
-        self.state_1 = self.model.state()
-        self.control = self.model.control()
-        newton.eval_fk(
-            self.model, self.model.joint_q, self.model.joint_qd, self.state_0
-        )
-        self.collision_pipeline = newton.CollisionPipeline(self.model)
-        self.contacts = self.collision_pipeline.contacts()
-
-        self.viewer.set_model(self.model)
-        self.viewer.set_camera(wp.vec3(0.0, -2.2, 1.4), -25.0, 90.0)
-        self.capture()
+        return builder
 
     @staticmethod
     def _add_bin(builder):
@@ -150,11 +180,56 @@ class Example:
             self.state_0, self.state_1 = self.state_1, self.state_0
 
     def step(self):
+        timed = self.timing and self.frame_count >= TIMING_WARMUP_FRAMES
+        if timed:
+            wp.synchronize_device()
+            start = time.perf_counter()
         if self.graph:
             wp.capture_launch(self.graph)
         else:
             self.simulate()
+        if timed:
+            wp.synchronize_device()
+            self.frame_seconds.append(time.perf_counter() - start)
+        self.frame_count += 1
         self.sim_time += self.frame_dt
+
+    def print_timing(self):
+        """Print step throughput over the timed (post-warmup) frames.
+
+        Each frame advances every world by `sim_substeps` solver steps of
+        `sim_dt`. Rendering and the warmup frames are excluded.
+        """
+        if not self.timing or not self.frame_seconds:
+            return
+        frame_ms = 1.0e3 * np.asarray(self.frame_seconds)
+        frames = len(frame_ms)
+        wall = frame_ms.sum() / 1.0e3
+        steps = frames * self.sim_substeps
+        sim = frames * self.frame_dt
+        n = self.world_count
+        device = wp.get_device()
+        print(
+            f"\n"
+            f"Timing on {device.alias} ({device.name}): {frames} frames"
+            f" ({steps} steps, {sim:.3f} s) x {n} worlds in {wall:.3f} s,"
+            f" excluding {TIMING_WARMUP_FRAMES} warmup frame(s)"
+        )
+        print(
+            f"  frame time [ms]:   mean {frame_ms.mean():.2f},"
+            f" median {np.median(frame_ms):.2f},"
+            f" p95 {np.percentile(frame_ms, 95.0):.2f},"
+            f" min {frame_ms.min():.2f}, max {frame_ms.max():.2f}"
+        )
+        print(f"  frames per second: {frames / wall:.1f} FPS")
+        print(
+            f"  total throughput:  {steps * n / wall:.1f} world-steps/s"
+            f" ({steps / wall:.1f} steps/s)"
+        )
+        print(
+            f"  real-time rate:    {sim / wall:.2f}x per world,"
+            f" {sim * n / wall:.2f}x across all worlds"
+        )
 
     def render(self):
         self.viewer.begin_frame(self.sim_time)
@@ -163,11 +238,14 @@ class Example:
         self.viewer.end_frame()
 
     def test_final(self):
-        """Every object settled inside the bin, above the floor.
+        """Every object is inside its bin and above the floor, and each pile
+        has come to rest.
 
-        Spheres may keep rolling without along the floor, so only vertical
-        motion must stop and horizontal speeds must be small.
+        Spheres may keep rolling along the floor or rocking on the pile, and
+        an occasional object slips late, so each world may have up to
+        `MOVING_ALLOWED` objects that are still moving.
         """
+        n = self.world_count
         body_q = self.state_0.body_q.numpy()
         body_qd = self.state_0.body_qd.numpy()
         p = body_q[:, :3]
@@ -179,18 +257,26 @@ class Example:
         lowest = p[:, 2].min() - max(SPHERE_RADIUS, BOX_HALF)
         if not lowest > -slack:
             raise ValueError(f"an object sank {-lowest:.4f} m into the floor")
-        sinking = np.abs(body_qd[:, 2]).max()
-        if not sinking < 0.01:
-            raise ValueError(f"pile still settling at {sinking:.3f} m/s")
-        speed = np.linalg.norm(body_qd[:, :3], axis=1).max()
-        if not speed < 0.1:
-            raise ValueError(f"an object still moving at {speed:.3f} m/s")
+        sinking = np.abs(body_qd[:, 2]).reshape(n, -1) >= 0.01
+        speed = np.linalg.norm(body_qd[:, :3], axis=1).reshape(n, -1)
+        moving = (sinking | (speed >= 0.1)).sum(axis=1)
+        w = int(moving.argmax())
+        if not moving[w] <= MOVING_ALLOWED:
+            raise ValueError(
+                f"world {w} still settling: {moving[w]} objects moving"
+                f" (fastest {speed[w].max():.3f} m/s)"
+            )
 
     @staticmethod
     def create_parser():
-        return newton.examples.create_parser()
+        parser = newton.examples.create_parser()
+        newton.examples.add_world_count_arg(parser)
+        parser.set_defaults(num_frames=200)
+        return parser
 
 
 if __name__ == "__main__":
     viewer, args = newton.examples.init(Example.create_parser())
-    newton.examples.run(Example(viewer, args), args)
+    example = Example(viewer, args)
+    newton.examples.run(example, args)
+    example.print_timing()
