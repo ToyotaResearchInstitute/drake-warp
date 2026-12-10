@@ -425,7 +425,7 @@ def test_joint_external_f_reads_every_branch_of_a_tree(test, device):
 
 
 def test_two_dynamic_body_patch_reports_zero_net_reaction(
-    test, device, leading_cube
+    test, device, leading_cube, upper_offset_x=0.0
 ):
     """Stacked free cubes at rest report a zero backward-pass sum on both roots.
 
@@ -435,10 +435,16 @@ def test_two_dynamic_body_patch_reports_zero_net_reaction(
     Three worlds, because the contact wrench is indexed per world
     (`env * bodies_per_env + patch_body_*_local`) and that arithmetic is the
     identity at one world. With `leading_cube` the stacked pair starts at local
-    body 1, so the A-body index is nonzero as well.
+    body 1, so the A-body index is nonzero as well. With `upper_offset_x` the
+    upper cube's weight acts at a horizontal distance from the lower cube's
+    COM, so the shift from B's COM to A's adds a torque to A's reaction and the
+    residual vanishes only if that lever arm is included.
     """
     scene = fixtures.two_cubes(
-        device=device, num_worlds=3, leading_cube=leading_cube
+        device=device,
+        num_worlds=3,
+        leading_cube=leading_cube,
+        upper_offset_x=upper_offset_x,
     )
     model = scene.newton_model
     state_in, state_out = _states(model)
@@ -755,6 +761,14 @@ add_function_test(
     test_two_dynamic_body_patch_reports_zero_net_reaction,
     devices=devices,
     leading_cube=True,
+)
+add_function_test(
+    TestDrakeBodyReactions,
+    "test_two_dynamic_body_patch_reports_zero_net_reaction_with_an_offset_upper_cube",
+    test_two_dynamic_body_patch_reports_zero_net_reaction,
+    devices=devices,
+    leading_cube=False,
+    upper_offset_x=0.01,
 )
 add_function_test(
     TestDrakeBodyReactions,
