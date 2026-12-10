@@ -30,6 +30,11 @@ class TestDrakeBodyReactions(unittest.TestCase):
 
 DT = 0.005
 GRAVITY = 9.81
+# A resting scene is one whose fastest body moves below `REST_SPEED`, checked
+# every `REST_CHECK_EVERY` steps. On the CPU the ground box's speed stays below
+# 1e-4 from step 541 and its acceleration below the test tolerance from step 545.
+REST_SPEED = 1.0e-4
+REST_CHECK_EVERY = 10
 
 
 def _states(model):
@@ -44,19 +49,47 @@ def _observables(solver, *kinds):
     return solver.observables(kinds=set(kinds))
 
 
-def _settle(solver, model, state_in, state_out, *, steps, dt, observables=None):
+def _settle(
+    solver,
+    model,
+    state_in,
+    state_out,
+    *,
+    steps,
+    dt,
+    observables=None,
+    pipeline=None,
+    contacts=None,
+    rest_speed=None,
+):
     """Step through Newton's collision pipeline, writing `observables`.
 
-    Runs `steps` steps and writes `observables` on every one.
+    Runs `steps` steps and writes `observables` on every one. With
+    `rest_speed` [m/s, rad/s], `steps` is a timeout instead: stepping stops once
+    the largest body speed is below `rest_speed` at two checks `REST_CHECK_EVERY`
+    steps apart, and the call fails if the scene is still moving after `steps`.
+    A scene that starts at rest passes at the second check whatever happens
+    in the steps before it, so use it only for one that has to come to rest.
+
+    `pipeline` and `contacts` default to a new collision pipeline for `model`.
     """
-    pipeline = newton.CollisionPipeline(model)
-    contacts = pipeline.contacts()
-    for _ in range(steps):
+    if pipeline is None:
+        pipeline = newton.CollisionPipeline(model)
+        contacts = pipeline.contacts()
+    quiet = 0
+    for step in range(1, steps + 1):
         pipeline.collide(state_in, contacts)
         solver.step(
             state_in, state_out, None, contacts, dt, observables=observables
         )
         state_in, state_out = state_out, state_in
+        if rest_speed is None or step % REST_CHECK_EVERY:
+            continue
+        at_rest = np.abs(state_in.body_qd.numpy()).max() < rest_speed
+        quiet = quiet + 1 if at_rest else 0
+        if quiet == 2:
+            return
+    assert rest_speed is None, f"still moving after {steps} steps"
 
 
 def test_static_pendulum_reaction_is_the_weight(test, device, parent_xform):
@@ -231,6 +264,7 @@ def test_ground_contact_unloads_the_supporting_joint(test, device):
         steps=1500,
         dt=1.0 / 500.0,
         observables=observables,
+        rest_speed=REST_SPEED,
     )
 
     weight = float(model.body_mass.numpy()[0]) * GRAVITY
@@ -255,13 +289,18 @@ def test_contact_f_carries_the_resting_weight(test, device):
 
     solver = SolverDrake(model)
     observables = solver.observables(kinds={"contact_f"}, contacts=contacts)
-    dt = 1.0 / 500.0
-    for _ in range(1500):
-        pipeline.collide(state_in, contacts)
-        solver.step(
-            state_in, state_out, None, contacts, dt, observables=observables
-        )
-        state_in, state_out = state_out, state_in
+    _settle(
+        solver,
+        model,
+        state_in,
+        state_out,
+        steps=1500,
+        dt=1.0 / 500.0,
+        observables=observables,
+        pipeline=pipeline,
+        contacts=contacts,
+        rest_speed=REST_SPEED,
+    )
 
     count = int(contacts.rigid_contact_count.numpy()[0])
     assert count > 0
@@ -450,7 +489,11 @@ def test_two_dynamic_body_patch_reports_zero_net_reaction(
         model,
         state_in,
         state_out,
-        steps=2000,
+        # The cubes start at rest in contact, so a rest check would not tell
+        # when the contact transient is over. That transient ends by step 4 and
+        # the load is steady by step 10; the reaction stays below the test
+        # tolerance from there on.
+        steps=100,
         dt=1.0 / 500.0,
         observables=observables,
     )

@@ -292,20 +292,20 @@ def test_weld_reproduces_a_single_rigid_link(test, device):
         np.array(tip_split), np.array(tip_whole), atol=3.0e-3
     )
 
-    errors = []
-    for dt, steps in ((DT, 240), (0.5 * DT, 480)):
-        reference = _run(
-            fixtures.pendulum_one_bar(device=device), steps, dt=dt
-        )[1]
-        welded = _run(
-            fixtures.pendulum_welded_halves(device=device), steps, dt=dt
-        )[1]
-        errors.append(
-            abs(
-                float(welded.joint_q.numpy()[0])
-                - float(reference.joint_q.numpy()[0])
-            )
+    # The full step is the pair of rollouts above; the half step is new.
+    errors = [abs(float(split_state.joint_q.numpy()[0]) - theta_whole)]
+    reference = _run(
+        fixtures.pendulum_one_bar(device=device), 480, dt=0.5 * DT
+    )[1]
+    welded = _run(
+        fixtures.pendulum_welded_halves(device=device), 480, dt=0.5 * DT
+    )[1]
+    errors.append(
+        abs(
+            float(welded.joint_q.numpy()[0])
+            - float(reference.joint_q.numpy()[0])
         )
+    )
 
     assert errors[0] < 5.0e-3, f"welded halves diverged by {errors[0]:.3e} rad"
     assert errors[1] < 0.6 * errors[0], (
