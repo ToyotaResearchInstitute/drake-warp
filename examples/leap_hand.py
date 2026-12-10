@@ -197,7 +197,7 @@ class Example:
         # Respawned cubes drop in from above where they start.
         start = self.model.joint_q.numpy()[
             self.cube_coord : self.cube_coord + 7
-        ]
+        ].copy()
         start[2] += SPAWN_LIFT
         self.spawn_q = wp.array(start, dtype=wp.float32)
 

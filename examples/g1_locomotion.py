@@ -522,7 +522,7 @@ class Example:
         )
         self._score(changed)
         self.settled_at[changed] = self.sim_time + settle
-        self.last_command = command
+        self.last_command = command.copy()
         for w in np.flatnonzero(self.sim_time >= self.settled_at):
             x, y, z, qw = joint_q[w, 3:7]
             yaw = np.arctan2(
