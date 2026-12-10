@@ -49,7 +49,7 @@ MU_PAD = 1.0  # table and finger pads [-]
 BOLT_LENGTH = 0.065  # head underside to tip [m]
 NUT_HALF_HEIGHT = 0.008  # [m]
 NUT_SEATED_Z = 0.028  # nut centre in the mesh files' assembled frame [m]
-CONTACT_GAP = 1.0e-3  # contact detection gap of the nut and bolt [m]
+CONTACT_GAP = 1.0e-3  # contact detection gap of every shape [m]
 
 # ---- Layout: table top at z = 0, robot base at the origin [m] --------------
 TABLE_CENTER = (0.3, 0.0)  # [m]
@@ -225,6 +225,7 @@ class Example:
         builder = newton.ModelBuilder()
         for layout in self.layouts:
             world = newton.ModelBuilder()
+            world.rigid_gap = CONTACT_GAP
             world.add_builder(robot)
             self.nut, self.bolt = self._add_parts(
                 world, nut_mesh, bolt_mesh, layout
@@ -274,6 +275,7 @@ class Example:
 
     def _build_robot(self) -> newton.ModelBuilder:
         robot = newton.ModelBuilder()
+        robot.rigid_gap = CONTACT_GAP
         robot.add_urdf(
             newton.utils.download_asset("franka_emika_panda")
             / "urdf/fr3_franka_hand.urdf",
@@ -341,7 +343,7 @@ class Example:
         is its centre.
         """
         steel = newton.ModelBuilder.ShapeConfig(
-            mu=MU_STEEL, density=STEEL_DENSITY, margin=0.0, gap=CONTACT_GAP
+            mu=MU_STEEL, density=STEEL_DENSITY, margin=0.0
         )
         z = wp.vec3(0.0, 0.0, 1.0)
         nut = world.add_body(
