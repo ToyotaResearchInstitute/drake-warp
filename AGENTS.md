@@ -11,7 +11,7 @@ lifetimes. Keep them accurate when behavior changes.
 
 ```sh
 uv sync --frozen --extra examples
-uv run pytest tests -q
+uv run pytest tests -q -n auto
 uv run ruff check drake_warp tests examples
 uv run ruff format --check drake_warp tests examples
 uv run --extra examples python examples/stewart_platform.py --viewer null --num-frames 3600 --test

@@ -22,9 +22,18 @@ jobs:
         with:
           version: "0.9.22"
       - run: uv sync --frozen --python ${{ matrix.python }}
+      # Warp compiles each kernel module on first use, about two minutes of
+      # the suite on a cold cache. Entries are keyed by module content, so a
+      # stale restore is harmless: unchanged modules hit, changed ones rebuild.
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ~/.cache/warp
+          key: warp-kernels-${{ runner.os }}-py${{ matrix.python }}-${{ hashFiles('uv.lock', 'drake_warp/**/*.py') }}
+          restore-keys: |
+            warp-kernels-${{ runner.os }}-py${{ matrix.python }}-
       - run: uv run --frozen ruff check drake_warp tests examples
       - run: uv run --frozen ruff format --check drake_warp tests examples
-      - run: uv run --frozen pytest tests -q -ra --junitxml=host-results.xml
+      - run: uv run --frozen pytest tests -q -ra -n auto --junitxml=host-results.xml
       - run: uv build
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
