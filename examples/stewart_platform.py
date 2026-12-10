@@ -4,9 +4,17 @@ The example exercises loop closures and distinct static/dynamic friction.
 The controller estimates dynamic friction from block acceleration and starts
 braking when its predicted stopping point reaches the target.
 
-Run headlessly with:
-    uv run --extra examples python examples/stewart_platform.py \
-        --viewer null --num-frames 3600 --test
+With `--world-count N`, each world has its own platform and controller.
+Each starts its block at a slightly different position and yaw, and draws
+its dynamic coefficient uniformly between `--mu-dynamic` and `--mu-static`,
+so the slides differ. `--mu-static` is the same in every world. World 0
+matches the single-world run.
+
+Run with:
+    uv run examples/stewart_platform.py --headless --test [--world-count 4]
+
+Headless runs print timing at the end, with the host controller reported
+separately.
 """
 
 import enum
@@ -17,6 +25,7 @@ import newton
 import newton.examples
 import numpy as np
 import warp as wp
+from frame_timer import FrameTimer
 
 from drake_warp import DrakeParams, SolverDrake
 
@@ -26,24 +35,19 @@ GRAVITY = 9.81  # [m/s^2]
 
 # Controller tuning. The slide slope is set by the static coefficient alone;
 # the dynamic one is estimated from how the block accelerates once it slides.
-# Tilt bound imposed by leg stroke [rad].
-MAX_TILT = np.deg2rad(38.0)
+MAX_TILT = np.deg2rad(38.0)  # tilt bound imposed by leg stroke [rad]
 # How far past `atan(mu_static)` the plate tilts, so the block still slides
 # when the two coefficients are equal [rad].
 SLIDE_MARGIN = np.deg2rad(1.0)
 TILT_RATE = np.deg2rad(5.0)  # slow ramp up to the slide slope [rad/s]
-# Return rate after stopping [rad/s].
-LEVEL_RATE = np.deg2rad(15.0)
+LEVEL_RATE = np.deg2rad(15.0)  # return rate after stopping [rad/s]
 SLEW_RATE = np.deg2rad(90.0)  # cap on how fast the plate may tilt [rad/s]
 # Angular-acceleration bound; limits normal-force transients [rad/s^2].
 SLEW_ACCEL = 10.0
-# Estimated first-order lag of the plate position servos [s].
-PLATE_LAG = 0.05
+PLATE_LAG = 0.05  # estimated first-order lag of the plate servos [s]
 SLIP_SPEED = 0.02  # speed across the plate that counts as breakaway [m/s]
 STOP_SPEED = 0.01  # speed below which the block counts as stopped [m/s]
-ESTIMATE_SPEED = (
-    0.05  # speed above which the slide is used to estimate mu [m/s]
-)
+ESTIMATE_SPEED = 0.05  # speed above which the slide estimates mu [m/s]
 ESTIMATE_TIME = 0.03  # time constant of the dynamic friction estimate [s]
 DWELL_TIME = 0.5  # pause on the level plate between slides [s]
 TARGET = 0.4  # where to stop the block, from the plate's centre [m]
@@ -51,26 +55,25 @@ BRAKE_ACCEL = 2.0  # deceleration wanted for the stop [m/s^2]
 BRAKE_TILT = np.deg2rad(20.0)  # furthest the plate may tip back to get it [rad]
 HOLD_FRACTION = 0.5  # static hold limit as a fraction of atan(mu_static)
 
+BLOCK_JITTER = 0.03  # bound on worlds' block offsets from the centre [m]
+BLOCK_YAW_JITTER = np.deg2rad(15.0)  # bound on worlds' block yaw [rad]
+WORLD_SPACING = 2.0  # display-only pitch between worlds' platforms [m]
+SEED = 0
+
 
 class Phase(enum.Enum):
     TILT = "tilt"  # ramping up until the block breaks away
     SLIDE = "slide"  # the block is moving; hold the plate still
-    BRAKE = (
-        "brake"  # tilt to the braking slope, and hold it until the block stops
-    )
+    BRAKE = "brake"  # hold the braking slope until the block stops
     LEVEL = "level"  # the block is stopped; bring the plate back to level
 
 
 class Reading(NamedTuple):
     """Block and plate measurements for one control frame."""
 
-    position: np.ndarray  # block origin in the plate's frame [m]
-    velocity: (
-        np.ndarray
-    )  # block velocity across the plate, in the plate's frame [m/s]
-    plate_rotation: (
-        np.ndarray
-    )  # plate orientation, as a world-from-plate rotation matrix
+    position: np.ndarray  # block origin in the plate frame [m]
+    velocity: np.ndarray  # block velocity across the plate, plate frame [m/s]
+    plate_rotation: np.ndarray  # world-from-plate rotation matrix
     world_velocity: np.ndarray  # block velocity in the world frame [m/s]
 
 
@@ -101,102 +104,43 @@ def _find(labels, suffix: str) -> int:
     return next(i for i, label in enumerate(labels) if label.endswith(suffix))
 
 
-class Example:
-    def __init__(self, viewer: newton.viewer.ViewerBase, args=None):
-        self.fps = 60
-        self.frame_dt = 1.0 / self.fps
-        self.sim_substeps = 4
-        self.sim_dt = self.frame_dt / self.sim_substeps
-        self.sim_time = 0.0
-        self.viewer = viewer
+class LegGeometry(NamedTuple):
+    """Leg anchors and the rest plate height, the same in every world."""
 
-        self.mu_static = float(getattr(args, "mu_static", 0.6)) if args else 0.6
-        self.mu_dynamic = (
-            float(getattr(args, "mu_dynamic", 0.3)) if args else 0.3
-        )
-        if not 0.0 < self.mu_dynamic <= self.mu_static:
-            raise ValueError(
-                "--mu-dynamic must be positive and no larger than "
-                "--mu-static; "
-                f"got {self.mu_dynamic} against {self.mu_static}."
-            )
-        self.slide_tilt = float(np.arctan(self.mu_static)) + SLIDE_MARGIN
-        if self.slide_tilt > MAX_TILT:
-            raise ValueError(
-                "--mu-static must be at most "
-                f"{np.tan(MAX_TILT - SLIDE_MARGIN):.2f}, so the block "
-                "slides on the steepest slope the platform can reach; "
-                f"got {self.mu_static}."
-            )
+    base_anchor: np.ndarray  # (6, 3) base anchors in the world frame [m]
+    plate_anchor: np.ndarray  # (6, 3) plate anchors in the plate frame [m]
+    rest_length: np.ndarray  # (6,) assembled leg lengths [m]
+    actuator_coord: np.ndarray  # (6,) actuator coordinates within a world
+    plate_height: float  # plate origin height [m]
 
-        builder = newton.ModelBuilder(up_axis=newton.Axis.Z)
-        builder.default_shape_cfg.mu = self.mu_static
-        builder.add_usd(
-            os.path.join(
-                os.path.dirname(__file__), "assets", "stewart_platform.usda"
-            ),
-            # The legs interpenetrate by design, so the mechanism's only real
-            # contact is the block on the plate.
-            enable_self_collisions=False,
-            # The base is welded to the world by a FIXED joint. Collapsing it
-            # would drop the body the six leg joints hang off.
-            collapse_fixed_joints=False,
-        )
-        builder.add_ground_plane()
 
-        self.plate = _find(builder.body_label, "platform")
-        plate_top = float(
-            builder.body_q[self.plate].p[2]
-        ) + self._plate_half_thickness(builder)
+class PlateController:
+    """Tilt one world's plate to send its block back and forth.
 
-        self.block = builder.add_body(
-            xform=wp.transform(
-                wp.vec3(0.0, 0.0, plate_top + BLOCK[2]), wp.quat_identity()
-            ),
-            mass=BLOCK_MASS,
-            label="block",
-        )
-        builder.add_shape_box(
-            self.block,
-            hx=BLOCK[0],
-            hy=BLOCK[1],
-            hz=BLOCK[2],
-            color=wp.vec3(0.85, 0.25, 0.25),
-        )
-        self.model = builder.finalize()
+    Also records, per world, what `Example.test_final` checks.
 
-        self.solver = SolverDrake(
-            self.model,
-            config=DrakeParams(
-                contact_mu_dynamic_ratio=self.mu_dynamic / self.mu_static,
-            ),
-        )
+    Args:
+        mu_static: Static friction coefficient of the block on the plate.
+        mu_dynamic: Dynamic friction coefficient of the block on the plate.
+        frame_dt: Control period [s].
+        legs: The platform's leg geometry.
+    """
 
-        self.state_0 = self.model.state()
-        self.state_1 = self.model.state()
-        self.control = self.model.control()
-        newton.eval_fk(
-            self.model, self.model.joint_q, self.model.joint_qd, self.state_0
-        )
+    def __init__(
+        self,
+        mu_static: float,
+        mu_dynamic: float,
+        frame_dt: float,
+        legs: LegGeometry,
+    ):
+        self.mu_static = mu_static
+        self.mu_dynamic = mu_dynamic
+        self.slide_tilt = float(np.arctan(mu_static)) + SLIDE_MARGIN
+        self.frame_dt = frame_dt
+        self.legs = legs
 
-        self.collision_pipeline = newton.CollisionPipeline(self.model)
-        self.contacts = self.collision_pipeline.contacts()
-
-        self.plate_height = float(self.model.body_q.numpy()[self.plate][2])
-        self.plate_com = self.model.body_com.numpy()[self.plate].astype(
-            np.float64
-        )
-        (
-            self.base_anchor,
-            self.plate_anchor,
-            self.rest_length,
-            self.actuator_coord,
-        ) = self._leg_geometry()
-        self.target_q = np.zeros(self.model.joint_coord_count, dtype=np.float32)
-
-        # Controller state. `direction` is the way the block is being sent
-        # along the plate's y (+1 or -1), and `tilt` the commanded slope
-        # downhill that way [rad].
+        # `direction` is the way the block is being sent along the plate's y
+        # (+1 or -1), and `tilt` the commanded slope downhill that way [rad].
         self.phase = Phase.TILT
         self.direction = 1.0
         self.tilt = 0.0
@@ -206,8 +150,7 @@ class Example:
         self.last_world_velocity = np.zeros(3)
         self.phase_timer = 0.0
 
-        # Accumulated by the controller and `test_post_step`, asserted by
-        # `test_final`.
+        # Accumulated by `update` and `record`, asserted by `check`.
         self.breakaway_tilts = []  # plate slope when each slide started [rad]
         self.slides = []  # (start, end) of each completed slide along y [m]
         self._slide_start = 0.0
@@ -219,95 +162,7 @@ class Example:
         self.brake_start_tilts = []  # commanded slope at brake start [rad]
         self._last_phase = self.phase
 
-        self.viewer.set_model(self.model)
-        self.capture()
-
-    # -- model introspection ------------------------------------------------
-
-    @staticmethod
-    def _plate_half_thickness(builder) -> float:
-        """Half-height of the plate disc, so the block can be seated on it."""
-        return float(
-            builder.shape_scale[_find(builder.shape_label, "platform_geom")][1]
-        )
-
-    def _plate_radius(self) -> float:
-        return float(
-            self.model.shape_scale.numpy()[
-                _find(self.model.shape_label, "platform_geom")
-            ][0]
-        )
-
-    def _leg_geometry(self):
-        """Per leg: base and plate anchors, assembled length, actuator coord.
-
-        Base anchors are in world, plate anchors in the plate frame.
-
-        Wrist child frames define plate anchors. The prismatic parent-frame
-        offset gives each assembled leg length.
-        """
-        labels = list(self.model.joint_label)
-        X_p, X_c = self.model.joint_X_p.numpy(), self.model.joint_X_c.numpy()
-        q_start = self.model.joint_q_start.numpy()
-        base_q = self.model.body_q.numpy()[_find(self.model.body_label, "base")]
-
-        def joint(name: str) -> int:
-            return next(
-                i for i, label in enumerate(labels) if label.endswith(name)
-            )
-
-        base_anchor, plate_anchor, rest_length, actuator_coord = [], [], [], []
-        for leg in range(6):
-            # The base body is unrotated, so its anchors need only a shift.
-            base_anchor.append(base_q[:3] + X_p[joint(f"base_{leg}")][:3])
-            plate_anchor.append(X_c[joint(f"wrist_{leg}")][:3])
-            actuator = joint(f"actuator_{leg}")
-            rest_length.append(X_p[actuator][2])
-            actuator_coord.append(int(q_start[actuator]))
-        return (
-            np.array(base_anchor, dtype=np.float64),
-            np.array(plate_anchor, dtype=np.float64),
-            np.array(rest_length, dtype=np.float64),
-            np.array(actuator_coord, dtype=np.int32),
-        )
-
-    # -- sensing ------------------------------------------------------------
-
-    def sense(self) -> Reading:
-        """Read the block's state relative to the plate and to the world.
-
-        The controller steers by the plate-relative reading, so only real
-        sliding reads as motion. With the plate at origin `o`, rotation `R`,
-        centre of mass `c`, linear velocity `v_c` and angular velocity `w`, the
-        block at `p` with velocity `v` sits at `r = Rᵀ (p - o)` and moves at
-        `Rᵀ (v - v_c - w × (p - c))`.
-        """
-        body_q = self.state_0.body_q.numpy().astype(np.float64)
-        body_qd = self.state_0.body_qd.numpy().astype(np.float64)
-        plate = wp.transform(*body_q[self.plate])
-        rot = np.array(wp.quat_to_matrix(plate.q), dtype=np.float64).reshape(
-            3, 3
-        )
-        origin = body_q[self.plate][:3]
-        com = origin + rot @ self.plate_com
-
-        block_p = body_q[self.block][
-            :3
-        ]  # the box's centre of mass is its origin
-        v_plate, w_plate = body_qd[self.plate][:3], body_qd[self.plate][3:]
-        relative = (
-            body_qd[self.block][:3] - v_plate - np.cross(w_plate, block_p - com)
-        )
-        return Reading(
-            rot.T @ (block_p - origin),
-            rot.T @ relative,
-            rot,
-            body_qd[self.block][:3].copy(),
-        )
-
-    # -- control ------------------------------------------------------------
-
-    def update_controller(self, reading: Reading):
+    def update(self, reading: Reading):
         """Update the tilt command from block position and velocity.
 
         TILT ramps toward atan(mu_static) + SLIDE_MARGIN. SLIDE holds that
@@ -467,7 +322,8 @@ class Example:
         """
         roll = -self.direction * self.tilt
         return wp.transform(
-            wp.vec3(0.0, 0.0, self.plate_height), wp.quat_rpy(roll, 0.0, 0.0)
+            wp.vec3(0.0, 0.0, self.legs.plate_height),
+            wp.quat_rpy(roll, 0.0, 0.0),
         )
 
     def leg_targets(self) -> np.ndarray:
@@ -479,62 +335,20 @@ class Example:
         """
         pose = self.plate_pose()
         anchors = np.array(
-            [wp.transform_point(pose, wp.vec3(*a)) for a in self.plate_anchor]
+            [
+                wp.transform_point(pose, wp.vec3(*a))
+                for a in self.legs.plate_anchor
+            ]
         )
         return (
-            np.linalg.norm(anchors - self.base_anchor, axis=1)
-            - self.rest_length
+            np.linalg.norm(anchors - self.legs.base_anchor, axis=1)
+            - self.legs.rest_length
         )
 
-    # -- simulation ---------------------------------------------------------
+    # ---- Checks ------------------------------------------------------------
 
-    def capture(self):
-        if wp.get_device().is_cuda:
-            with wp.ScopedCapture() as capture:
-                self.simulate()
-            self.graph = capture.graph
-        else:
-            self.graph = None
-
-    def simulate(self):
-        for _ in range(self.sim_substeps):
-            self.state_0.clear_forces()
-            self.viewer.apply_forces(self.state_0)
-            self.collision_pipeline.collide(self.state_0, self.contacts)
-            self.solver.step(
-                self.state_0,
-                self.state_1,
-                self.control,
-                self.contacts,
-                self.sim_dt,
-            )
-            self.state_0, self.state_1 = self.state_1, self.state_0
-
-    def step(self):
-        # The controller runs once per frame, outside any graph capture: the
-        # targets change every frame, but they land in the same buffer the
-        # captured launch reads.
-        self.update_controller(self.sense())
-        self.target_q[self.actuator_coord] = self.leg_targets()
-        self.control.joint_target_q.assign(self.target_q)
-
-        if self.graph:
-            wp.capture_launch(self.graph)
-        else:
-            self.simulate()
-        self.sim_time += self.frame_dt
-
-    def render(self):
-        self.viewer.begin_frame(self.sim_time)
-        self.viewer.log_state(self.state_0)
-        self.viewer.log_contacts(self.contacts, self.state_0)
-        self.viewer.end_frame()
-
-    # -- test ---------------------------------------------------------------
-
-    def test_post_step(self):
+    def record(self, reading: Reading):
         """Record how far out and how fast the block goes across the plate."""
-        reading = self.sense()
         self.max_excursion = max(
             self.max_excursion, float(np.linalg.norm(reading.position[:2]))
         )
@@ -557,11 +371,17 @@ class Example:
             self.brake_start_tilts.append(self.tilt)
         self._last_phase = self.phase
 
-    def test_final(self):
+    def check(self, room: float):
         """Check breakaway angles, steady slide slopes and edge clearance.
 
         The first slide starts from rest. Subsequent slides start after braking
         and allow a wider range of breakaway angles.
+
+        Args:
+            room: Furthest the block's centre may go from the plate's [m].
+
+        Raises:
+            ValueError: If a check fails.
         """
         if not np.isfinite(self.max_excursion) or not np.isfinite(
             self.max_slip_speed
@@ -609,18 +429,319 @@ class Example:
                 f"the slides should alternate direction, got {self.slides}"
             )
 
-        # Plate radius less the block's diagonal half-width: past that a
-        # corner is over the edge.
-        room = self._plate_radius() - float(np.hypot(BLOCK[0], BLOCK[1]))
         if self.max_excursion > room:
             raise ValueError(
                 "the block slid off the plate: "
                 f"{self.max_excursion:.3f} m out, room is {room:.3f} m"
             )
 
+
+class Example:
+    def __init__(self, viewer: newton.viewer.ViewerBase, args=None):
+        self.fps = 60
+        self.frame_dt = 1.0 / self.fps
+        self.sim_substeps = 4
+        self.sim_dt = self.frame_dt / self.sim_substeps
+        self.sim_time = 0.0
+        self.viewer = viewer
+
+        self.mu_static = args.mu_static if args else 0.6
+        self.mu_dynamic = args.mu_dynamic if args else 0.3
+        if not 0.0 < self.mu_dynamic <= self.mu_static:
+            raise ValueError(
+                "--mu-dynamic must be positive and no larger than "
+                "--mu-static; "
+                f"got {self.mu_dynamic} against {self.mu_static}."
+            )
+        # The steepest static coefficient the platform can still slide on.
+        mu_static_max = float(np.tan(MAX_TILT - SLIDE_MARGIN))
+        if self.mu_static > mu_static_max:
+            raise ValueError(
+                "--mu-static must be at most "
+                f"{mu_static_max:.2f}, so the block "
+                "slides on the steepest slope the platform can reach; "
+                f"got {self.mu_static}."
+            )
+
+        self.world_count = args.world_count if args else 1
+        self.timer = FrameTimer(
+            args, self.frame_dt, self.sim_substeps, self.world_count
+        )
+
+        # One generator drawn in world order. World 0 keeps the centred,
+        # unrotated block and the given coefficient of the single-world run.
+        # Other worlds draw mu_dynamic from [--mu-dynamic, --mu-static].
+        rng = np.random.default_rng(SEED)
+        builder = newton.ModelBuilder(up_axis=newton.Axis.Z)
+        SolverDrake.register_custom_attributes(builder)
+        self.world_mu_dynamic = []  # dynamic coefficient per world [-]
+        for w in range(self.world_count):
+            dx, dy = rng.uniform(-BLOCK_JITTER, BLOCK_JITTER, size=2)
+            yaw = rng.uniform(-BLOCK_YAW_JITTER, BLOCK_YAW_JITTER)
+            mu_d = rng.uniform(self.mu_dynamic, self.mu_static)
+            if w == 0:
+                dx = dy = yaw = 0.0
+                mu_d = self.mu_dynamic
+            self.world_mu_dynamic.append(float(mu_d))
+            world, self.plate, self.block = self._build_world(dx, dy, yaw)
+            builder.add_world(world)
+        self.model = builder.finalize()
+        # Each world's shapes take its dynamic coefficient; shared shapes
+        # (world -1) keep the unset value -1.
+        shape_world = self.model.shape_world.numpy()
+        world_mu_dynamic = np.array(self.world_mu_dynamic)
+        self.model.drake.friction_dynamic.assign(
+            np.where(
+                shape_world >= 0, world_mu_dynamic[shape_world], -1.0
+            ).astype(np.float32)
+        )
+        # Worlds are replicated contiguously, so world w's body b is
+        # w * body_stride + b, and likewise for joint coordinates.
+        self.body_stride = self.model.body_count // self.world_count
+        self.coord_stride = self.model.joint_coord_count // self.world_count
+
+        self.solver = SolverDrake(
+            self.model,
+            # Shape materials, for the per-shape dynamic coefficients.
+            config=DrakeParams(use_shape_materials=True),
+        )
+
+        self.state_0 = self.model.state()
+        self.state_1 = self.model.state()
+        self.control = self.model.control()
+        newton.eval_fk(
+            self.model, self.model.joint_q, self.model.joint_qd, self.state_0
+        )
+
+        self.collision_pipeline = newton.CollisionPipeline(self.model)
+        self.contacts = self.collision_pipeline.contacts()
+
+        self.plate_com = self.model.body_com.numpy()[self.plate].astype(
+            np.float64
+        )
+        self.legs = self._leg_geometry()
+        self.target_q = np.zeros(self.model.joint_coord_count, dtype=np.float32)
+        self.controllers = [
+            PlateController(self.mu_static, mu_d, self.frame_dt, self.legs)
+            for mu_d in self.world_mu_dynamic
+        ]
+
+        self.viewer.set_model(self.model)
+        self.viewer.set_world_offsets((WORLD_SPACING, WORLD_SPACING, 0.0))
+        self.capture()
+
+    def _build_world(self, dx: float, dy: float, yaw: float):
+        """One world's platform, ground and block.
+
+        Args:
+            dx: Block offset from the plate's centre along x [m].
+            dy: Block offset from the plate's centre along y [m].
+            yaw: Block rotation about the plate normal [rad].
+
+        Returns:
+            The world's builder, and its plate and block body indices.
+        """
+        builder = newton.ModelBuilder(up_axis=newton.Axis.Z)
+        SolverDrake.register_custom_attributes(builder)
+        builder.default_shape_cfg.mu = self.mu_static
+        # Shape materials combine stiffnesses in series, so equal shapes
+        # give a contact at the solver's default stiffness.
+        builder.default_shape_cfg.ke = 2.0 * DrakeParams().contact_stiffness
+        builder.add_usd(
+            os.path.join(
+                os.path.dirname(__file__), "assets", "stewart_platform.usda"
+            ),
+            # The legs interpenetrate by design, so the mechanism's only real
+            # contact is the block on the plate.
+            enable_self_collisions=False,
+            # The base is welded to the world by a FIXED joint. Collapsing it
+            # would drop the body the six leg joints hang off.
+            collapse_fixed_joints=False,
+        )
+        builder.add_ground_plane()
+
+        plate = _find(builder.body_label, "platform")
+        plate_top = float(
+            builder.body_q[plate].p[2]
+        ) + self._plate_half_thickness(builder)
+
+        block = builder.add_body(
+            xform=wp.transform(
+                wp.vec3(dx, dy, plate_top + BLOCK[2]),
+                wp.quat_rpy(0.0, 0.0, yaw),
+            ),
+            mass=BLOCK_MASS,
+            label="block",
+        )
+        builder.add_shape_box(
+            block,
+            hx=BLOCK[0],
+            hy=BLOCK[1],
+            hz=BLOCK[2],
+            color=wp.vec3(0.85, 0.25, 0.25),
+        )
+        return builder, plate, block
+
+    # ---- Model -------------------------------------------------------------
+
+    @staticmethod
+    def _plate_half_thickness(builder) -> float:
+        """Half-height of the plate disc, so the block can be seated on it."""
+        return float(
+            builder.shape_scale[_find(builder.shape_label, "platform_geom")][1]
+        )
+
+    def _plate_radius(self) -> float:
+        return float(
+            self.model.shape_scale.numpy()[
+                _find(self.model.shape_label, "platform_geom")
+            ][0]
+        )
+
+    def _leg_geometry(self):
+        """Per leg: base and plate anchors, assembled length, actuator coord.
+
+        Read from world 0, the first match for each label; every world is
+        the same.
+
+        Wrist child frames define plate anchors. The prismatic parent-frame
+        offset gives each assembled leg length.
+        """
+        labels = list(self.model.joint_label)
+        X_p, X_c = self.model.joint_X_p.numpy(), self.model.joint_X_c.numpy()
+        q_start = self.model.joint_q_start.numpy()
+        base_q = self.model.body_q.numpy()[_find(self.model.body_label, "base")]
+
+        base_anchor, plate_anchor, rest_length, actuator_coord = [], [], [], []
+        for leg in range(6):
+            # The base body is unrotated, so its anchors need only a shift.
+            base_anchor.append(
+                base_q[:3] + X_p[_find(labels, f"base_{leg}")][:3]
+            )
+            plate_anchor.append(X_c[_find(labels, f"wrist_{leg}")][:3])
+            actuator = _find(labels, f"actuator_{leg}")
+            rest_length.append(X_p[actuator][2])
+            actuator_coord.append(int(q_start[actuator]))
+        return LegGeometry(
+            np.array(base_anchor, dtype=np.float64),
+            np.array(plate_anchor, dtype=np.float64),
+            np.array(rest_length, dtype=np.float64),
+            np.array(actuator_coord, dtype=np.int32),
+            float(self.model.body_q.numpy()[self.plate][2]),
+        )
+
+    # ---- Sensing -----------------------------------------------------------
+
+    def read_bodies(self) -> tuple[np.ndarray, np.ndarray]:
+        """Copy every world's body poses and velocities to the host."""
+        return (
+            self.state_0.body_q.numpy().astype(np.float64),
+            self.state_0.body_qd.numpy().astype(np.float64),
+        )
+
+    def sense(self, world: int, body_q, body_qd) -> Reading:
+        """Read one world's block relative to its plate and to the world.
+
+        The controller steers by the plate-relative reading, so only real
+        sliding reads as motion. With the plate at origin `o`, rotation `R`,
+        centre of mass `c`, linear velocity `v_c` and angular velocity `w`, the
+        block at `p` with velocity `v` sits at `r = Rᵀ (p - o)` and moves at
+        `Rᵀ (v - v_c - w × (p - c))`.
+        """
+        plate_index = world * self.body_stride + self.plate
+        block_index = world * self.body_stride + self.block
+        plate = wp.transform(*body_q[plate_index])
+        rot = np.array(wp.quat_to_matrix(plate.q), dtype=np.float64).reshape(
+            3, 3
+        )
+        origin = body_q[plate_index][:3]
+        com = origin + rot @ self.plate_com
+
+        block_p = body_q[block_index][:3]  # the box's COM is its origin
+        v_plate, w_plate = body_qd[plate_index][:3], body_qd[plate_index][3:]
+        relative = (
+            body_qd[block_index][:3]
+            - v_plate
+            - np.cross(w_plate, block_p - com)
+        )
+        return Reading(
+            rot.T @ (block_p - origin),
+            rot.T @ relative,
+            rot,
+            body_qd[block_index][:3].copy(),
+        )
+
+    # ---- Simulation --------------------------------------------------------
+
+    def capture(self):
+        self.graph = None
+        if wp.get_device().is_cuda:
+            with wp.ScopedCapture() as capture:
+                self.simulate()
+            self.graph = capture.graph
+
+    def simulate(self):
+        for _ in range(self.sim_substeps):
+            self.state_0.clear_forces()
+            self.viewer.apply_forces(self.state_0)
+            self.collision_pipeline.collide(self.state_0, self.contacts)
+            self.solver.step(
+                self.state_0,
+                self.state_1,
+                self.control,
+                self.contacts,
+                self.sim_dt,
+            )
+            self.state_0, self.state_1 = self.state_1, self.state_0
+
+    def step(self):
+        # The controllers run once per frame, outside any graph capture: the
+        # targets change every frame, but they land in the same buffer the
+        # captured launch reads.
+        with self.timer.host("controller"):
+            body_q, body_qd = self.read_bodies()
+            for w, controller in enumerate(self.controllers):
+                controller.update(self.sense(w, body_q, body_qd))
+                coords = w * self.coord_stride + self.legs.actuator_coord
+                self.target_q[coords] = controller.leg_targets()
+            self.control.joint_target_q.assign(self.target_q)
+
+        with self.timer.physics():
+            if self.graph:
+                wp.capture_launch(self.graph)
+            else:
+                self.simulate()
+        self.sim_time += self.frame_dt
+
+    def render(self):
+        self.viewer.begin_frame(self.sim_time)
+        self.viewer.log_state(self.state_0)
+        self.viewer.log_contacts(self.contacts, self.state_0)
+        self.viewer.end_frame()
+
+    # ---- Checks ------------------------------------------------------------
+
+    def test_post_step(self):
+        body_q, body_qd = self.read_bodies()
+        for w, controller in enumerate(self.controllers):
+            controller.record(self.sense(w, body_q, body_qd))
+
+    def test_final(self):
+        """Run every world's controller checks."""
+        # Plate radius less the block's diagonal half-width: past that a
+        # corner is over the edge.
+        room = self._plate_radius() - float(np.hypot(BLOCK[0], BLOCK[1]))
+        for w, controller in enumerate(self.controllers):
+            try:
+                controller.check(room)
+            except ValueError as error:
+                raise ValueError(f"world {w}: {error}") from None
+
     @staticmethod
     def create_parser():
         parser = newton.examples.create_parser()
+        newton.examples.add_world_count_arg(parser)
+        parser.set_defaults(num_frames=3600)
         parser.add_argument(
             "--mu-static",
             type=float,
@@ -638,6 +759,7 @@ class Example:
 
 
 if __name__ == "__main__":
-    parser = Example.create_parser()
-    viewer, args = newton.examples.init(parser)
-    newton.examples.run(Example(viewer, args), args)
+    viewer, args = newton.examples.init(Example.create_parser())
+    example = Example(viewer, args)
+    newton.examples.run(example, args)
+    example.timer.print()

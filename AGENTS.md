@@ -12,9 +12,9 @@ lifetimes. Keep them accurate when behavior changes.
 ```sh
 uv sync --frozen --extra examples
 uv run pytest tests -q
-uv run ruff check drake_warp tests examples
-uv run ruff format --check drake_warp tests examples
-uv run --extra examples python examples/stewart_platform.py --viewer null --num-frames 3600 --test
+uv run ruff check drake_warp tests examples benchmarks
+uv run ruff format --check drake_warp tests examples benchmarks
+uv run examples/stewart_platform.py --viewer null --test [--world-count 4]
 ```
 
 The core package and the test suite must not depend on the `examples` extra
@@ -24,15 +24,15 @@ Solver tests run on the CPU and on every CUDA architecture present. Host CI
 (`checks.yml`) runs the CPU suite with `CUDA_VISIBLE_DEVICES=""`. CPU runs
 launch tiled kernels with one lane per block, so they do not validate the
 cooperative multi-lane paths; the GPU suite (`cuda.yml`) does, and runs only
-on manual dispatch to a self-hosted runner. Use headless examples; never open a viewer
-during unattended validation. `examples/newton_example_shim.py` runs Newton's
-own examples with this solver for manual regression checks.
-`examples/benchmark_newton_examples.py` runs every Newton example under
-DrakeWarp and MuJoCo, one at a time, and writes
-`examples/benchmark/performance.md` (whose Notes column is hand-edited and
-preserved across reruns) and `examples/benchmark/performance.json`. The
-results are machine-specific and are not committed; `examples/benchmark/`
-is gitignored.
+on manual dispatch to a self-hosted runner. It also runs every example with
+`--viewer null --test`. Never open a viewer during unattended validation.
+`examples/newton_example_shim.py` runs Newton's own examples with this
+solver for manual regression checks.
+`benchmarks/run.py` runs every example headless at several world counts and
+saves the example's own `FrameTimer` timings, with commit and device, under
+`benchmarks/results/`; `benchmarks/plot.py` plots saved runs. The results
+are machine-specific and are not committed; `benchmarks/results/` is
+gitignored. Never run benchmarks alongside tests or other GPU work.
 
 After changing dependency declarations in `pyproject.toml`, run `uv lock` and
 validate a fresh frozen environment. The sdist uses an explicit include list.
