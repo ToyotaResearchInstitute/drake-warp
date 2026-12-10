@@ -33,14 +33,27 @@ class TestDrakeGraphCapture(unittest.TestCase):
 
 DT = 1.0 / 240.0
 STEPS = 120
+# The box pile's per-step cost on the CPU is highest while it falls and lands
+# (steps 10-40), and CPU launches run serially, so only the CUDA variant can
+# expose a scheduling-dependent order. The CPU variant covers the first 30
+# steps: contacts from step 1 and the impact, where the pile's speed peaks at
+# step 21. A host-side gate on the contact count (thresholds 690 and 703),
+# read once at capture, first differs from eager stepping at step 23.
+PILE_STEPS_CPU = 30
 
 ShapeConfig = newton.ModelBuilder.ShapeConfig
 
 
 def _rollout(
-    model, pipeline, *, device, graph: bool, target_q: float | None = None
+    model,
+    pipeline,
+    *,
+    device,
+    graph: bool,
+    target_q: float | None = None,
+    steps: int = STEPS,
 ):
-    """Step a fresh solver `STEPS` times, eagerly or by graph replay.
+    """Step a fresh solver `steps` times, eagerly or by graph replay.
 
     Returns the final `(joint_q, joint_qd)` as NumPy copies.
     """
@@ -63,23 +76,35 @@ def _rollout(
         with wp.ScopedCapture(device=device) as capture:
             one_step()
             state_0.assign(state_1)
-        for _ in range(STEPS):
+        for _ in range(steps):
             wp.capture_launch(capture.graph)
     else:
-        for _ in range(STEPS):
+        for _ in range(steps):
             one_step()
             state_0, state_1 = state_1, state_0
     wp.synchronize_device(device)
     return state_0.joint_q.numpy().copy(), state_0.joint_qd.numpy().copy()
 
 
-def _assert_graph_matches_eager(model, pipeline, *, device, target_q=None):
+def _assert_graph_matches_eager(
+    model, pipeline, *, device, target_q=None, steps=STEPS
+):
     """Roll out eagerly and by replay, compare, and return the eager result."""
     q_eager, qd_eager = _rollout(
-        model, pipeline, device=device, graph=False, target_q=target_q
+        model,
+        pipeline,
+        device=device,
+        graph=False,
+        target_q=target_q,
+        steps=steps,
     )
     q_graph, qd_graph = _rollout(
-        model, pipeline, device=device, graph=True, target_q=target_q
+        model,
+        pipeline,
+        device=device,
+        graph=True,
+        target_q=target_q,
+        steps=steps,
     )
     np.testing.assert_array_equal(q_graph, q_eager)
     np.testing.assert_array_equal(qd_graph, qd_eager)
@@ -111,6 +136,11 @@ def _box_pile(device):
     return model, newton.CollisionPipeline(
         model, deterministic=wp.DeterministicMode.RUN_TO_RUN
     )
+
+
+def _pile_steps(device):
+    """Rollout length for the box pile: `STEPS` on CUDA, fewer on the CPU."""
+    return STEPS if wp.get_device(device).is_cuda else PILE_STEPS_CPU
 
 
 def _fourbar(device):
@@ -206,8 +236,10 @@ def test_graph_matches_eager_on_box_pile(test, device):
     scatter rather than from launch scheduling.
     """
     model, pipeline = _box_pile(device)
-    q, _qd = _assert_graph_matches_eager(model, pipeline, device=device)
-    # The pile settled: the bottom layer rests on the ground and every layer
+    q, _qd = _assert_graph_matches_eager(
+        model, pipeline, device=device, steps=_pile_steps(device)
+    )
+    # The pile has fallen: the bottom layer rests on the ground and every layer
     # above it closed the gap it started with.
     z = q[2::7]
     assert z.min() > 0.04
@@ -222,8 +254,13 @@ def test_step_is_reproducible_on_box_pile(test, device):
     the solve.
     """
     model, pipeline = _box_pile(device)
-    q_first, qd_first = _rollout(model, pipeline, device=device, graph=False)
-    q_second, qd_second = _rollout(model, pipeline, device=device, graph=False)
+    steps = _pile_steps(device)
+    q_first, qd_first = _rollout(
+        model, pipeline, device=device, graph=False, steps=steps
+    )
+    q_second, qd_second = _rollout(
+        model, pipeline, device=device, graph=False, steps=steps
+    )
     np.testing.assert_array_equal(q_second, q_first)
     np.testing.assert_array_equal(qd_second, qd_first)
 
