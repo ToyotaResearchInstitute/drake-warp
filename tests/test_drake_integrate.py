@@ -547,16 +547,20 @@ def test_rejects_wrong_output_dtypes(test, device):
         ),
         body_q=wp.zeros(model.body_count, dtype=wp.transform, device=device),
     )
-    with test.assertRaises(TypeError):
-        integrate_positions(model, state_in, bad_q, v, DT)
+    with test.assertRaisesRegex(TypeError, "float32 joint_q"):
+        integrate_positions(
+            model, state_in, bad_q, v, _no_kinematic_dofs(model), DT
+        )
     bad_body = SimpleNamespace(
         joint_q=wp.zeros(
             model.joint_coord_count, dtype=wp.float32, device=device
         ),
         body_q=wp.zeros((model.body_count, 7), dtype=wp.float32, device=device),
     )
-    with test.assertRaises(TypeError):
-        integrate_positions(model, state_in, bad_body, v, DT)
+    with test.assertRaisesRegex(TypeError, "float32 joint_q"):
+        integrate_positions(
+            model, state_in, bad_body, v, _no_kinematic_dofs(model), DT
+        )
 
 
 devices = get_test_devices()
