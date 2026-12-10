@@ -11,7 +11,7 @@ lifetimes. Keep them accurate when behavior changes.
 
 ```sh
 uv sync --frozen --extra examples
-uv run pytest tests -q
+uv run pytest tests -q -n 8 --dist worksteal
 uv run ruff check drake_warp tests examples
 uv run ruff format --check drake_warp tests examples
 uv run --extra examples python examples/stewart_platform.py --viewer null --num-frames 3600 --test
@@ -20,8 +20,12 @@ uv run --extra examples python examples/stewart_platform.py --viewer null --num-
 The core package and the test suite must not depend on the `examples` extra
 (MuJoCo, viewers). Only the examples may use it.
 
-Solver tests run on the CPU and on every CUDA architecture present. Host CI
-(`checks.yml`) runs the CPU suite with `CUDA_VISIBLE_DEVICES=""`. CPU runs
+Solver tests run on the CPU and on every CUDA architecture present. When a GPU
+is visible, run them in parallel with a fixed worker count such as `-n 8`:
+workers share the GPU's memory, and `-n auto` can exhaust it. Host CI
+(`checks.yml`) runs the CPU suite with `CUDA_VISIBLE_DEVICES=""`, so its
+workers use no GPU memory. `--dist worksteal` rebalances the few slow tests
+across workers. CPU runs
 launch tiled kernels with one lane per block, so they do not validate the
 cooperative multi-lane paths; the GPU suite (`cuda.yml`) does, and runs only
 on manual dispatch to a self-hosted runner. Use headless examples; never open a viewer
