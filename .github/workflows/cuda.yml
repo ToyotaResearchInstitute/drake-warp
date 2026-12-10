@@ -19,7 +19,7 @@ jobs:
       - run: uv sync --frozen --extra examples --python 3.12
       - name: Require a CUDA device
         run: uv run --frozen --extra examples python -c "import warp as wp; wp.init(); assert wp.is_cuda_available(), 'CUDA validation requires a GPU'"
-      - run: uv run --frozen --extra examples pytest tests -q -ra --junitxml=cuda-results.xml
+      - run: uv run --frozen --extra examples pytest tests -q -ra -n 8 --dist worksteal --junitxml=cuda-results.xml
       - run: uv run --frozen --extra examples python examples/stewart_platform.py --viewer null --num-frames 3600 --test
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
