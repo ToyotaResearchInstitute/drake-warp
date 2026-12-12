@@ -22,9 +22,10 @@ jobs:
         with:
           version: "0.9.22"
       - run: uv sync --frozen --python ${{ matrix.python }}
-      # Warp compiles each kernel module on first use, about two minutes of
-      # the suite on a cold cache. Entries are keyed by module content, so a
-      # stale restore is harmless: unchanged modules hit, changed ones rebuild.
+      # Warp compiles each kernel module on first use, and a restored cache
+      # skips that for modules whose source is unchanged. Entries are keyed by
+      # module content, so a stale restore is harmless: unchanged modules hit,
+      # changed ones rebuild.
       # Test modules define kernels too, so the key hashes them with the
       # package; an exact key hit skips the save and would leave a changed test
       # kernel uncached.
