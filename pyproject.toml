@@ -44,7 +44,7 @@ dev = [
     {include-group = "test"},
     "ruff>=0.16.2,<0.17",
 ]
-test = ["pytest>=9.1,<10", "newton[importers]==1.9.0rc1"]
+test = ["pytest>=9.1,<10", "pytest-xdist>=3.8,<4", "newton[importers]==1.9.0rc1"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
