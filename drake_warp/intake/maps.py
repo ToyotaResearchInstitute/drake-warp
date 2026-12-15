@@ -3,18 +3,10 @@
 Maps are built in NumPy at construction and uploaded as `wp.array`s;
 nothing here runs per step.
 
-Packed Jacobian layout. Free motion stores, per articulation, the COM
-Jacobian of all its bodies as one column-major block with 6·n_j rows (n_j
-tree joints in the trimmed range) and one column per articulation DOF. Body
-B's rows are J_B, mapping v to V_WBcm_W ([linear; angular]). Entry (r, c)
-of J_B is stored at
-
-    J[body_src_row_start[B] + r + c · body_col_stride[B]],
-    0 ≤ r < 6,  0 ≤ c < body_cols[B],
-
-and column c is env-local DOF `body_local_dof_start[B] + c`. The column
-range covers the contiguous DOF span of B's own joint and its tree
-ancestors; J_B is zero outside it.
+Body Jacobians map v to V_WBcm_W. Each body owns six consecutive
+[linear; angular] components per supporting tree DOF in Newton order.
+The velocity view includes kinematic bodies. The constraint view empties
+their blocks so constraint impulses do not act on prescribed DOFs.
 """
 
 from __future__ import annotations
@@ -46,7 +38,7 @@ class DofIndexMaps:
 
 @dataclass(frozen=True)
 class BodyDofMaps:
-    """Per-body and per-articulation maps into the packed `J` and `M`.
+    """Per-body maps into the packed Jacobian.
 
     Per-body arrays are [body_count]; see the module docstring for the `J`
     layout. The unprefixed body fields are the constraint view, in which a
@@ -56,32 +48,13 @@ class BodyDofMaps:
     body's prescribed velocity. The two views differ only on kinematic
     bodies.
 
-    Articulation fields: `env_articulation_ids` [E, max_articulations_per_env]
-    lists each environment's articulations (-1 padded),
-    `env_articulation_count` [E] counts them, and
-    `articulation_local_dof_start` [articulation_count] is each
-    articulation's first env-local DOF.
     """
 
     body_src_row_start: wp.array
     body_local_dof_start: wp.array
     body_cols: wp.array
-    body_col_stride: wp.array
     velocity_src_row_start: wp.array
     velocity_cols: wp.array
-    velocity_col_stride: wp.array
-    max_articulations_per_env: int
-    env_articulation_ids: wp.array
-    env_articulation_count: wp.array
-    articulation_local_dof_start: wp.array
-    # Per global DOF [dof_count], the DOF's row of the block-diagonal M: its
-    # offset in free motion's packed `M`, the env-local DOF where its
-    # articulation block starts, and the block width. A dummy DOF has
-    # `dof_block_rows == 0`. Used to apply A row by row without a dense
-    # [E, N, N] matrix.
-    dof_m_row_start: wp.array
-    dof_block_start: wp.array
-    dof_block_rows: wp.array
 
 
 @dataclass(frozen=True)
@@ -443,23 +416,19 @@ def _constraint_view(
     model,
     velocity_src_row_start: np.ndarray,
     velocity_cols: np.ndarray,
-    velocity_col_stride: np.ndarray,
-) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """Return the velocity layout with each kinematic body's block emptied.
 
-    Readers of the packed `J` loop over `[0, body_cols)`, so an empty block
-    removes the body from the solve without a kinematic branch in any
-    kernel. All three fields are cleared to keep the invariant
+    A zero-width support interval excludes constraint responses. Both
+    fields are cleared to keep the invariant
     `body_src_row_start < 0 <=> body_cols == 0`.
     """
     src = velocity_src_row_start.copy()
     cols = velocity_cols.copy()
-    stride = velocity_col_stride.copy()
     kinematic = kinematic_body_flags(model)
     src[kinematic] = -1
     cols[kinematic] = 0
-    stride[kinematic] = 0
-    return src, cols, stride
+    return src, cols
 
 
 def refresh_kinematic_body_maps(maps: BodyDofMaps, model) -> None:
@@ -468,90 +437,37 @@ def refresh_kinematic_body_maps(maps: BodyDofMaps, model) -> None:
     Writes in place, so captured graphs that read these arrays observe the
     change. The velocity view is structural and unchanged.
     """
-    src, cols, stride = _constraint_view(
+    src, cols = _constraint_view(
         model,
         maps.velocity_src_row_start.numpy(),
         maps.velocity_cols.numpy(),
-        maps.velocity_col_stride.numpy(),
     )
     maps.body_src_row_start.assign(src)
     maps.body_cols.assign(cols)
-    maps.body_col_stride.assign(stride)
 
 
 def body_dof_maps(model, free_motion, layout) -> BodyDofMaps:
-    """Build `BodyDofMaps` from free motion's packed `J` and `M` layout.
+    """Build `BodyDofMaps` from free motion's packed Jacobian layout.
 
     Args:
         model: The Newton model.
-        free_motion: The `FreeMotion` that owns the packed `J` and `M`.
+        free_motion: The `FreeMotion` that owns the packed Jacobian.
         layout: The model's `Layout`.
 
     Returns:
         The maps, on the layout's device.
     """
-    body_src_row_start_np = np.full(layout.body_count, -1, dtype=np.int32)
-    body_dof_start_np = np.zeros(layout.body_count, dtype=np.int32)
-    body_cols_np = np.zeros(layout.body_count, dtype=np.int32)
-    body_col_stride_np = np.zeros(layout.body_count, dtype=np.int32)
-
-    # Free motion's trimmed ranges: a loop-closing joint is not a tree edge and
-    # owns no row of `J`.
-    articulation_first_np = free_motion.tree_articulation_first_np
-    articulation_joints_np = free_motion.tree_articulation_joints_np
-    articulation_j_start = free_motion.articulation_J_start.numpy()
-    articulation_dof_start = free_motion.articulation_dof_start.numpy()
-    joint_child = model.joint_child.numpy()
-    # Free motion owns the layout of `J` and the per-joint support span it is
-    # narrowed to.
-    support_lo = free_motion.joint_support_lo_np
-    support_count = free_motion.joint_support_count_np
-
-    for art_idx in range(int(model.articulation_count)):
-        first_joint = int(articulation_first_np[art_idx])
-        last_joint = first_joint + int(articulation_joints_np[art_idx])
-        dof_start = int(articulation_dof_start[art_idx])
-        j_start = int(articulation_j_start[art_idx])
-
-        # `J` is column major within an articulation block: a body's 6 rows are
-        # 6 consecutive elements of each column, and successive columns are the
-        # articulation's full row count apart.
-        col_stride = 6 * (last_joint - first_joint)
-        for local_joint_idx in range(last_joint - first_joint):
-            joint_idx = first_joint + local_joint_idx
-            body = int(joint_child[joint_idx])
-
-            # A body's block is narrowed to the dofs that support it (its own
-            # joint's and its ancestors'). `J` is structurally zero outside that
-            # span, so the narrowing is exact.
-            lo_local = int(support_lo[joint_idx])
-            count = int(support_count[joint_idx])
-            if count <= 0:  # A body with no dofs.
-                continue
-
-            body_src_row_start_np[body] = (
-                j_start + 6 * local_joint_idx + lo_local * col_stride
-            )
-            body_dof_start_np[body] = dof_start + lo_local
-            body_cols_np[body] = count
-            body_col_stride_np[body] = col_stride
-
-    # The true layout is the velocity view; the constraint view narrows it.
-    velocity_src_row_start_np = body_src_row_start_np
-    velocity_cols_np = body_cols_np
-    velocity_col_stride_np = body_col_stride_np
-    body_src_row_start_np, body_cols_np, body_col_stride_np = _constraint_view(
-        model,
-        velocity_src_row_start_np,
-        velocity_cols_np,
-        velocity_col_stride_np,
+    offsets = free_motion.jacobian_offsets_np
+    velocity_cols_np = free_motion.jacobian_span_np
+    velocity_src_row_start_np = np.where(
+        velocity_cols_np > 0, 6 * offsets[:-1], -1
     )
-
-    body_local_dof_start_np = body_dof_start_np.copy()
-    for body in range(layout.body_count):
-        env = body // layout.bodies_per_env
-        body_local_dof_start_np[body] -= env * layout.dof_per_env
-
+    body_src_row_start_np, body_cols_np = _constraint_view(
+        model, velocity_src_row_start_np, velocity_cols_np
+    )
+    body_local_dof_start_np = (
+        free_motion.jacobian_first_dof_np % layout.dof_per_env
+    )
     body_src_row_start = wp.array(
         body_src_row_start_np, dtype=int, device=layout.device
     )
@@ -559,84 +475,15 @@ def body_dof_maps(model, free_motion, layout) -> BodyDofMaps:
         body_local_dof_start_np, dtype=int, device=layout.device
     )
     body_cols = wp.array(body_cols_np, dtype=int, device=layout.device)
-    body_col_stride = wp.array(
-        body_col_stride_np, dtype=int, device=layout.device
-    )
     velocity_src_row_start = wp.array(
         velocity_src_row_start_np, dtype=int, device=layout.device
     )
     velocity_cols = wp.array(velocity_cols_np, dtype=int, device=layout.device)
-    velocity_col_stride = wp.array(
-        velocity_col_stride_np, dtype=int, device=layout.device
-    )
-
-    art_count = int(model.articulation_count)
-    art_local_dof_start_np = np.zeros(art_count, dtype=np.int32)
-    env_lists: list[list[int]] = [[] for _ in range(layout.num_envs)]
-    for art_idx in range(art_count):
-        dof_start = int(articulation_dof_start[art_idx])
-        env = min(max(dof_start // layout.dof_per_env, 0), layout.num_envs - 1)
-        art_local_dof_start_np[art_idx] = dof_start - env * layout.dof_per_env
-        env_lists[env].append(art_idx)
-
-    max_arts = max((len(v) for v in env_lists), default=1)
-    max_arts = max(max_arts, 1)
-    env_articulation_ids_np = np.full(
-        (layout.num_envs, max_arts), -1, dtype=np.int32
-    )
-    env_articulation_count_np = np.zeros((layout.num_envs,), dtype=np.int32)
-    for env, items in enumerate(env_lists):
-        env_articulation_count_np[env] = len(items)
-        for slot, art_idx in enumerate(items):
-            env_articulation_ids_np[env, slot] = art_idx
-
-    # The per-dof view of the same blocks, for the block-form row products.
-    articulation_m_start = free_motion.articulation_M_start.numpy()
-    articulation_m_rows = free_motion.articulation_M_rows.numpy()
-    dof_m_row_start_np = np.full(layout.dof_count, -1, dtype=np.int32)
-    dof_block_start_np = np.zeros(layout.dof_count, dtype=np.int32)
-    dof_block_rows_np = np.zeros(layout.dof_count, dtype=np.int32)
-    for art_idx in range(art_count):
-        dof_start = int(articulation_dof_start[art_idx])
-        rows = int(articulation_m_rows[art_idx])
-        m_start = int(articulation_m_start[art_idx])
-        local_start = int(art_local_dof_start_np[art_idx])
-        for li in range(rows):
-            g = dof_start + li
-            dof_m_row_start_np[g] = m_start + li * rows
-            dof_block_start_np[g] = local_start
-            dof_block_rows_np[g] = rows
-
-    max_articulations_per_env = int(max_arts)
-    env_articulation_ids = wp.array(
-        env_articulation_ids_np, dtype=int, device=layout.device
-    )
-    env_articulation_count = wp.array(
-        env_articulation_count_np, dtype=int, device=layout.device
-    )
-    articulation_local_dof_start = wp.array(
-        art_local_dof_start_np, dtype=int, device=layout.device
-    )
 
     return BodyDofMaps(
         body_src_row_start=body_src_row_start,
         body_local_dof_start=body_local_dof_start,
         body_cols=body_cols,
-        body_col_stride=body_col_stride,
         velocity_src_row_start=velocity_src_row_start,
         velocity_cols=velocity_cols,
-        velocity_col_stride=velocity_col_stride,
-        max_articulations_per_env=max_articulations_per_env,
-        env_articulation_ids=env_articulation_ids,
-        env_articulation_count=env_articulation_count,
-        articulation_local_dof_start=articulation_local_dof_start,
-        dof_m_row_start=wp.array(
-            dof_m_row_start_np, dtype=int, device=layout.device
-        ),
-        dof_block_start=wp.array(
-            dof_block_start_np, dtype=int, device=layout.device
-        ),
-        dof_block_rows=wp.array(
-            dof_block_rows_np, dtype=int, device=layout.device
-        ),
     )

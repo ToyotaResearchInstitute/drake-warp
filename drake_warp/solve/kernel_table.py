@@ -23,11 +23,14 @@ class DrakeKernels:
     advance_body_velocities: object
     accumulate_pair_hessian_dense: object
     pair_relative_velocities: object
+    slot_spans: object
     # newton loop
     compute_scale: object
     init_newton_state: object
     update_active_conditional: object
     pack_pair_hessian_products: object
+    scatter_direction: object
+    scatter_dense_hessian: object
     # line search
     ls_commit: object
 
@@ -40,10 +43,13 @@ def make_drake_kernel_table() -> DrakeKernels:
         advance_body_velocities=_pairs.advance_body_velocities,
         accumulate_pair_hessian_dense=_pairs.accumulate_pair_hessian_dense,
         pair_relative_velocities=_pairs.pair_relative_velocities,
+        slot_spans=_pairs.slot_spans,
         compute_scale=_assembly.compute_scale,
         init_newton_state=_assembly.init_newton_state,
         update_active_conditional=_assembly.update_active_conditional,
         pack_pair_hessian_products=_assembly.pack_pair_hessian_products,
+        scatter_direction=_assembly.scatter_direction,
+        scatter_dense_hessian=_assembly.scatter_dense_hessian,
         ls_commit=_ls.ls_commit,
     )
 

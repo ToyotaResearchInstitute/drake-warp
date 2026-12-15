@@ -22,8 +22,8 @@ jobs:
         with:
           version: "0.9.22"
       - run: uv sync --frozen --python ${{ matrix.python }}
-      - run: uv run --frozen ruff check drake_warp tests examples
-      - run: uv run --frozen ruff format --check drake_warp tests examples
+      - run: uv run --frozen ruff check drake_warp tests examples benchmarks
+      - run: uv run --frozen ruff format --check drake_warp tests examples benchmarks
       - run: uv run --frozen pytest tests -q -ra --junitxml=host-results.xml
       - run: uv build
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

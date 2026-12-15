@@ -10,13 +10,20 @@ IsaacGymEnvs Factory meshes model thread contact. Joint-space PD tracks
 an inverse-kinematics trajectory with gravity compensation through
 `joint_act`. Only the finger pads collide with the parts.
 
-Run headlessly with:
-    uv run --extra examples python examples/nut_bolt_assembly.py \
-        --viewer null --num-frames 1800 --test [--world-count 2]
+With `--world-count N`, each world places the nut, the bolt, and the goal at
+its own positions and yaws, so the arms take different paths and thread from
+different starting phases. World 0 matches the single-world run.
+
+Run with:
+    uv run examples/nut_bolt_assembly.py --headless --test [--world-count 4]
+
+Headless runs print timing at the end, with the task controller and its
+inverse kinematics reported separately.
 """
 
 import tempfile
 from pathlib import Path
+from typing import NamedTuple
 
 import newton
 import newton.examples
@@ -25,10 +32,11 @@ import newton.utils
 import numpy as np
 import trimesh
 import warp as wp
+from frame_timer import FrameTimer
 
 from drake_warp import DrakeParams, SolverDrake
 
-# ---- Parts ---------------------------------------------------------------
+# ---- Parts -----------------------------------------------------------------
 FACTORY_REPO = "https://github.com/isaac-sim/IsaacGymEnvs.git"
 FACTORY_FOLDER = "assets/factory/mesh/factory_nut_bolt"
 BOLT_FILE = "factory_bolt_m20_loose.obj"
@@ -41,14 +49,22 @@ MU_PAD = 1.0  # table and finger pads [-]
 BOLT_LENGTH = 0.065  # head underside to tip [m]
 NUT_HALF_HEIGHT = 0.008  # [m]
 NUT_SEATED_Z = 0.028  # nut centre in the mesh files' assembled frame [m]
+CONTACT_GAP = 1.0e-3  # contact detection gap of the nut and bolt [m]
 
-# ---- Layout: table top at z = 0, robot base at the origin [m] -------------
+# ---- Layout: table top at z = 0, robot base at the origin [m] --------------
+TABLE_CENTER = (0.3, 0.0)  # [m]
+TABLE_HALF = (0.5, 0.6, 0.025)  # half-extents; the table stands on the floor
+WORLD_SPACING = 1.5  # display-only pitch of the worlds' grid [m]
 NUT_START = (0.45, -0.18)
 NUT_START_YAW = 0.3  # [rad]
 BOLT_START = (0.50, 0.05)
 BOLT_GOAL = (0.35, 0.30)
+# Worlds after the first move each of these positions by up to this much
+# along x and y, and turn the nut and bolt to uniformly random yaws.
+LAYOUT_JITTER = 0.05  # [m]
+SEED = 0
 
-# ---- Robot ---------------------------------------------------------------
+# ---- Robot -----------------------------------------------------------------
 ARM_KE = (1500.0, 1500.0, 1200.0, 1200.0, 400.0, 400.0, 200.0)  # [N·m/rad]
 ARM_KD = (60.0, 60.0, 50.0, 50.0, 15.0, 15.0, 8.0)  # [N·m·s/rad]
 ARM_ARMATURE = (0.3, 0.3, 0.3, 0.3, 0.11, 0.11, 0.11)  # [kg·m²]
@@ -59,7 +75,7 @@ FINGER_KD = 50.0  # [N·s/m]
 FINGER_ARMATURE = 0.15  # [kg]
 GRIP_FORCE = 30.0  # per-finger effort limit, so the squeeze on the nut [N]
 
-# ---- Task ----------------------------------------------------------------
+# ---- Task ------------------------------------------------------------------
 GRASP_HEIGHT = 2.5e-3  # tool point above the nut centre when grasping [m]
 APPROACH_HEIGHT = 0.06  # clearance for moves over the parts [m]
 CARRY_HEIGHT = 0.15  # bolt underside above the table while carried [m]
@@ -70,6 +86,15 @@ Q7_MAX = 2.9  # a stroke ends early if joint 7 reaches this [rad]
 PRELOAD = 0.5e-3  # tool commanded this far below the nut while threading [m]
 ENGAGED = 8.0e-3  # threaded depth that ends threading [m]
 MAX_STROKES = 6
+
+# ---- Collision budgets, per world ------------------------------------------
+# Newton's contact and triangle-pair buffers are shared by all worlds, so each
+# is sized as its per-world budget times the world count. Newton's own
+# triangle-pair estimate does not grow with the world count, and an overflow
+# drops thread contacts. Threading peaks near 540 contacts and 233k mesh
+# triangle pairs per world.
+CONTACTS_PER_WORLD = 700
+TRIANGLE_PAIRS_PER_WORLD = 300_000
 
 
 def _load_part(name: str, offset_z: float = 0.0) -> newton.Mesh:
@@ -129,6 +154,41 @@ def _smooth(s: float) -> float:
     return s * s * (3.0 - 2.0 * s)
 
 
+class _Layout(NamedTuple):
+    """One world's part placement on the table: (x, y) [m] and yaw [rad]."""
+
+    nut: tuple[float, float]
+    nut_yaw: float
+    bolt: tuple[float, float]
+    bolt_yaw: float
+    goal: tuple[float, float]  # where the bolt is placed
+
+
+def _layouts(count: int) -> list[_Layout]:
+    """The default layout for world 0, then `count - 1` seeded draws."""
+    rng = np.random.default_rng(SEED)
+
+    def near(xy):
+        offset = rng.uniform(-LAYOUT_JITTER, LAYOUT_JITTER, size=2)
+        return tuple(float(v) for v in np.add(xy, offset))
+
+    def turn():
+        return float(rng.uniform(-np.pi, np.pi))
+
+    layouts = [_Layout(NUT_START, NUT_START_YAW, BOLT_START, 0.0, BOLT_GOAL)]
+    for _ in range(1, count):
+        layouts.append(
+            _Layout(
+                near(NUT_START),
+                turn(),
+                near(BOLT_START),
+                turn(),
+                near(BOLT_GOAL),
+            )
+        )
+    return layouts
+
+
 class _Tool:
     """One world's commanded tool position [m], yaw [rad], and opening [m]."""
 
@@ -147,33 +207,36 @@ class Example:
         self.sim_time = 0.0
         self.viewer = viewer
         self.world_count = args.world_count if args else 1
+        self.timer = FrameTimer(
+            args, self.frame_dt, self.sim_substeps, self.world_count
+        )
 
         robot = self._build_robot()
         self.tcp = robot.body_label.index("fr3/fr3_hand_tcp")
         self.robot_bodies = robot.body_count
         self.ik_model = robot.finalize()
 
-        world = newton.ModelBuilder()
-        world.add_builder(robot)
-        self._add_parts(world)
-        world.add_shape_box(
-            body=-1,
-            xform=wp.transform(wp.vec3(0.3, 0.0, -0.025)),
-            hx=0.5,
-            hy=0.6,
-            hz=0.025,
-            cfg=newton.ModelBuilder.ShapeConfig(mu=MU_PAD),
-        )
-        self.bodies_per_world = world.body_count
+        # The worlds share one robot and one pair of meshes and differ only
+        # in where the parts start and where the bolt goes. The nut mesh is
+        # authored seated on the bolt; move its origin to its centre.
+        bolt_mesh = _load_part(BOLT_FILE)
+        nut_mesh = _load_part(NUT_FILE, offset_z=-NUT_SEATED_Z)
+        self.layouts = _layouts(self.world_count)
         builder = newton.ModelBuilder()
-        builder.replicate(world, self.world_count)
+        for layout in self.layouts:
+            world = newton.ModelBuilder()
+            world.add_builder(robot)
+            self.nut, self.bolt = self._add_parts(
+                world, nut_mesh, bolt_mesh, layout
+            )
+            self._add_table(world)
+            builder.add_world(world)
+        self.bodies_per_world = world.body_count
         self.model = builder.finalize()
 
-        # Thread contact needs a few hundred points per world.
-        contacts_per_world = 600
         self.solver = SolverDrake(
             self.model,
-            config=DrakeParams(max_rigid_contacts=contacts_per_world),
+            config=DrakeParams(max_rigid_contacts=CONTACTS_PER_WORLD),
         )
         self.state_0 = self.model.state()
         self.state_1 = self.model.state()
@@ -184,7 +247,8 @@ class Example:
         self.collision_pipeline = newton.CollisionPipeline(
             self.model,
             reduce_contacts=True,
-            rigid_contact_max=contacts_per_world * self.world_count,
+            rigid_contact_max=CONTACTS_PER_WORLD * self.world_count,
+            max_triangle_pairs=TRIANGLE_PAIRS_PER_WORLD * self.world_count,
         )
         self.contacts = self.collision_pipeline.contacts()
 
@@ -202,7 +266,7 @@ class Example:
         self._setup_tasks()
 
         self.viewer.set_model(self.model)
-        self.viewer.set_world_offsets((0.0, 1.5, 0.0))
+        self.viewer.set_world_offsets((WORLD_SPACING, WORLD_SPACING, 0.0))
         self.viewer.set_camera(wp.vec3(1.0, -0.5, 0.45), -25.0, 135.0)
         self.capture()
 
@@ -250,30 +314,57 @@ class Example:
         robot.set_joint_mimic(right, left)
         return robot
 
-    def _add_parts(self, world: newton.ModelBuilder) -> None:
-        steel = newton.ModelBuilder.ShapeConfig(
-            mu=MU_STEEL, density=STEEL_DENSITY, margin=0.0, gap=0.005
+    @staticmethod
+    def _add_table(world: newton.ModelBuilder) -> None:
+        """Add the table, top at z = 0, standing on the floor."""
+        hx, hy, hz = TABLE_HALF
+        world.add_shape_box(
+            body=-1,
+            xform=wp.transform(wp.vec3(*TABLE_CENTER, -hz)),
+            hx=hx,
+            hy=hy,
+            hz=hz,
+            cfg=newton.ModelBuilder.ShapeConfig(mu=MU_PAD),
         )
-        # The bolt's origin is the centre of its head's underside. The nut
-        # mesh is authored seated on the bolt; move its origin to its centre.
-        bolt_mesh = _load_part(BOLT_FILE)
-        nut_mesh = _load_part(NUT_FILE, offset_z=-NUT_SEATED_Z)
-        self.nut = world.add_body(
+        world.add_ground_plane(height=-2.0 * hz)
+
+    @staticmethod
+    def _add_parts(
+        world: newton.ModelBuilder,
+        nut_mesh: newton.Mesh,
+        bolt_mesh: newton.Mesh,
+        layout: _Layout,
+    ) -> tuple[int, int]:
+        """Stand the nut and bolt on the table; return their body indices.
+
+        The bolt's origin is the centre of its head's underside, and the nut's
+        is its centre.
+        """
+        steel = newton.ModelBuilder.ShapeConfig(
+            mu=MU_STEEL, density=STEEL_DENSITY, margin=0.0, gap=CONTACT_GAP
+        )
+        z = wp.vec3(0.0, 0.0, 1.0)
+        nut = world.add_body(
             xform=wp.transform(
-                wp.vec3(*NUT_START, NUT_HALF_HEIGHT + 1.0e-4),
-                wp.quat_from_axis_angle(wp.vec3(0.0, 0.0, 1.0), NUT_START_YAW),
+                wp.vec3(*layout.nut, NUT_HALF_HEIGHT + 1.0e-4),
+                wp.quat_from_axis_angle(z, layout.nut_yaw),
             ),
             label="nut",
         )
         world.add_shape_mesh(
-            self.nut, mesh=nut_mesh, cfg=steel, color=(0.75, 0.6, 0.2)
+            nut, mesh=nut_mesh, cfg=steel, color=(0.75, 0.6, 0.2)
         )
-        self.bolt = world.add_body(
-            xform=wp.transform(wp.vec3(*BOLT_START, 1.0e-4)), label="bolt"
+        bolt = world.add_body(
+            xform=wp.transform(
+                wp.vec3(*layout.bolt, 1.0e-4),
+                wp.quat_from_axis_angle(z, layout.bolt_yaw),
+            ),
+            label="bolt",
         )
         world.add_shape_mesh(
-            self.bolt, mesh=bolt_mesh, cfg=steel, color=(0.55, 0.57, 0.6)
+            bolt, mesh=bolt_mesh, cfg=steel, color=(0.55, 0.57, 0.6)
         )
+        return nut, bolt
 
     # ---- Inverse kinematics ------------------------------------------------
 
@@ -436,7 +527,7 @@ class Example:
 
         # Lift the assembly by the nut. Joint 7 unwinds on the way up so the
         # swing to the goal does not run it into its limit.
-        goal = np.array([*BOLT_GOAL, 0.0])
+        goal = np.array([*self.layouts[w].goal, 0.0])
         lift = tool.pos + CARRY_HEIGHT * up
         yield from self._move(w, lift, tool.yaw + np.pi, duration=2.0)
         yield from self._hold(0.3)
@@ -519,11 +610,13 @@ class Example:
         self.ik_q7 = self.ik_q.numpy()[:, 6]
 
     def step(self):
-        self._command()
-        if self.graph:
-            wp.capture_launch(self.graph)
-        else:
-            self.simulate()
+        with self.timer.host("task and IK"):
+            self._command()
+        with self.timer.physics():
+            if self.graph:
+                wp.capture_launch(self.graph)
+            else:
+                self.simulate()
         self.sim_time += self.frame_dt
 
     def render(self):
@@ -548,7 +641,7 @@ class Example:
             if not abs(slip) < 2.0e-4:
                 raise ValueError(f"world {w}: bolt slid {slip:.2e} m in nut")
             X_bolt = self._pose(w, self.bolt)
-            miss = np.linalg.norm(X_bolt[:2] - np.array(BOLT_GOAL))
+            miss = np.linalg.norm(X_bolt[:2] - np.array(self.layouts[w].goal))
             if not miss < 0.01:
                 raise ValueError(f"world {w}: bolt {miss:.3f} m from goal")
             if not abs(X_bolt[2]) < 1.0e-3:
@@ -565,10 +658,12 @@ class Example:
     def create_parser():
         parser = newton.examples.create_parser()
         newton.examples.add_world_count_arg(parser)
-        parser.set_defaults(world_count=1)
+        parser.set_defaults(num_frames=2400)
         return parser
 
 
 if __name__ == "__main__":
     viewer, args = newton.examples.init(Example.create_parser())
-    newton.examples.run(Example(viewer, args), args)
+    example = Example(viewer, args)
+    newton.examples.run(example, args)
+    example.timer.print()

@@ -41,7 +41,7 @@ def make_padded_solve_kernels(dtype=wp.float32):
             return dtype(1.0) / wp.sqrt(d)
         return dtype(1.0)
 
-    @wp.kernel(module="unique")
+    @wp.kernel(module="unique", enable_backward=False)
     def _init_padding_block(
         chol_a: wp.array3d[dtype],
         rhs: wp.array3d[dtype],
@@ -65,15 +65,12 @@ def make_padded_solve_kernels(dtype=wp.float32):
             scale[env, i] = dtype(1.0)
             rhs[env, i, 0] = dtype(0.0)
 
-    @wp.kernel(module="unique")
+    @wp.kernel(module="unique", enable_backward=False)
     def _hessian_scale_and_rhs(
-        first_env: int,
         active: wp.array[int],
-        env_active_patch_count: wp.array[int],
         active_size: int,
-        a_env: wp.array3d[dtype],
-        J_pack: wp.array3d[dtype],
-        GJ_pack: wp.array3d[dtype],
+        a_diag: wp.array2d[dtype],
+        jgj: wp.array3d[dtype],
         dof_hdiag: wp.array2d[dtype],
         grad: wp.array2d[dtype],
         scale: wp.array2d[dtype],
@@ -81,29 +78,22 @@ def make_padded_solve_kernels(dtype=wp.float32):
     ):
         """Compute S_ii = H_ii^(-1/2) and rhs_i = -S_ii ∇ℓ_i for active envs.
 
-        One thread per (env, i). H_ii = A_ii + Σ_r J_ri (G J)_ri + (DOF
-        constraint diagonal)_i, using the body-pair rows `J_pack` and
-        `GJ_pack` of the active slots. Recomputing the diagonal here is cheap
-        and avoids a pass over the full assembled matrix.
+        One thread per (env, i). H_ii = A_ii + `jgj`_ii + (DOF constraint
+        diagonal)_i, where `jgj` holds the body-pair products Σ_s J_sᵀ G_s J_s.
         """
-        batch_env, i = wp.tid()
-        env = first_env + batch_env
+        env, i = wp.tid()
         if i >= active_size:
             return
         if active[env] == 0:
             # A converged world's Hessian is not rewritten this iteration, so
             # its row keeps its value.
             return
-        h = a_env[env, i, i]
-        num_rows = 6 * env_active_patch_count[env]
-        for r in range(num_rows):
-            h += J_pack[batch_env, r, i] * GJ_pack[batch_env, r, i]
-        h += dof_hdiag[env, i]
+        h = a_diag[env, i] + jgj[env, i, i] + dof_hdiag[env, i]
         si = _row_scale(h)
         scale[env, i] = si
         rhs[env, i, 0] = -grad[env, i] * si
 
-    @wp.kernel(module="unique")
+    @wp.kernel(module="unique", enable_backward=False)
     def _flag_usable_solution(
         active: wp.array[int],
         src: wp.array3d[dtype],
@@ -144,7 +134,7 @@ def make_padded_solve_kernels(dtype=wp.float32):
             ok = int(-1)
         usable[env] = ok
 
-    @wp.kernel(module="unique")
+    @wp.kernel(module="unique", enable_backward=False)
     def _unpack_solution_batched(
         active: wp.array[int],
         src: wp.array3d[dtype],
@@ -201,12 +191,12 @@ def make_tiled_cholesky_kernel(n: int, block_threads: int, dtype=wp.float32):
 
     The kernel runs one tile block of `block_threads` lanes per active world.
     It forms S H S + ε_H I from `hessian` and `scale` (ε_H = `rel_shift`),
-    factors it into `L`, solves for y in `x` given rhs = -S ∇ℓ, and sets
-    `usable` as `_flag_usable_solution` does. Launch with the same
-    `block_threads`.
+    solves for y in `x` given rhs = -S ∇ℓ, and sets `usable` as
+    `_flag_usable_solution` does. When supplied, `L` receives the Cholesky
+    factor. Launch with the same `block_threads`.
     """
 
-    @wp.kernel(module="unique")
+    @wp.kernel(module="unique", enable_backward=False)
     def scale_factor_solve_tiled(
         active: wp.array[int],
         hessian: wp.array3d[dtype],
@@ -236,7 +226,8 @@ def make_tiled_cholesky_kernel(n: int, block_threads: int, dtype=wp.float32):
         A = wp.tile_diag_add(A, wp.tile_ones(shape=n, dtype=dtype) * rel_shift)
 
         Lt = wp.tile_cholesky(A)
-        wp.tile_store(L[env], Lt)
+        if L:
+            wp.tile_store(L[env], Lt)
         wp.tile_store(
             x[env], wp.tile_cholesky_solve(Lt, wp.tile_load(rhs[env], shape=n))
         )
