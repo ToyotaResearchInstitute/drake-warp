@@ -81,13 +81,7 @@ def _shape_cfg() -> ShapeConfig:
 
 
 def _pipeline(model):
-    """Return a collision pipeline whose contact order repeats between runs.
-
-    By default Newton appends contacts with atomic adds in thread-scheduling
-    order, and on CUDA two identical rollouts of these scenes end in different
-    poses. `RUN_TO_RUN` sorts the contacts after the narrow phase, so the rest
-    assertions see the same residual speed on every run.
-    """
+    """Return a collision pipeline with a repeatable contact order."""
     return newton.CollisionPipeline(
         model,
         rigid_contact_max=RIGID_CONTACT_MAX,
