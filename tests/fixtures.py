@@ -127,6 +127,7 @@ def two_cubes(
     *,
     num_worlds: int = 2,
     leading_cube: bool = False,
+    upper_offset_x: float = 0.0,
     device=None,
     rigid_contact_max: int = 64,
 ) -> Scene:
@@ -135,6 +136,10 @@ def two_cubes(
     Exercises the two-dynamic-body patch path, where neither body of a contact
     patch is anchored. `leading_cube=True` first adds a separate resting cube
     to each world, so the stacked pair carries local indices 1 and 2.
+    `upper_offset_x` [m] moves the upper cube sideways along x, so the support
+    force on it is offset from the lower cube's center of mass. Keep it below
+    the cube half-extent (0.02 m) so the upper cube's center stays over the
+    lower cube's top face.
     """
     w = newton.ModelBuilder()
     if leading_cube:
@@ -151,7 +156,7 @@ def two_cubes(
         mu=0.5,
     )
     upper = dict(
-        pos=(0.0, 0.0, 0.06),
+        pos=(upper_offset_x, 0.0, 0.06),
         half_extents=(0.02, 0.02, 0.02),
         density=800.0,
         mu=0.3,

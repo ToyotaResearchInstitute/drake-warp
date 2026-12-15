@@ -80,6 +80,21 @@ def _shape_cfg() -> ShapeConfig:
     return ShapeConfig(density=1000.0, mu=0.5, gap=GAP, margin=0.0)
 
 
+def _pipeline(model):
+    """Return a collision pipeline whose contact order repeats between runs.
+
+    By default Newton appends contacts with atomic adds in thread-scheduling
+    order, and on CUDA two identical rollouts of these scenes end in different
+    poses. `RUN_TO_RUN` sorts the contacts after the narrow phase, so the rest
+    assertions see the same residual speed on every run.
+    """
+    return newton.CollisionPipeline(
+        model,
+        rigid_contact_max=RIGID_CONTACT_MAX,
+        deterministic=wp.DeterministicMode.RUN_TO_RUN,
+    )
+
+
 def _mesh_box_on_mesh_slab(device):
     """Build a mesh box over a static mesh slab, both with SDFs.
 
@@ -97,7 +112,7 @@ def _mesh_box_on_mesh_slab(device):
     model = builder.finalize(device=device)
     return (
         model,
-        newton.CollisionPipeline(model, rigid_contact_max=RIGID_CONTACT_MAX),
+        _pipeline(model),
         rest_z,
     )
 
@@ -113,7 +128,7 @@ def _mesh_box_on_plane(device):
     model = builder.finalize(device=device)
     return (
         model,
-        newton.CollisionPipeline(model, rigid_contact_max=RIGID_CONTACT_MAX),
+        _pipeline(model),
         HALF,
     )
 
