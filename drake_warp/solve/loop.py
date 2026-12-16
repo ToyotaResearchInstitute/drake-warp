@@ -589,7 +589,7 @@ class DrakeConvexSolve(SolveBuffersMixin):
                 self.jacobi_shift,
                 None,  # The direction solve consumes the factor on chip.
                 self.chol_x.reshape((E, n)),
-                self.chol_usable,
+                None if self.compact else self.chol_usable,
             ],
             block_dim=self._chol_block_dim,
             device=self.device,
@@ -673,35 +673,7 @@ class DrakeConvexSolve(SolveBuffersMixin):
                 n,
                 self.newton_active,
             )
-            # The tiled factorization writes this itself; the blocked walk has
-            # no per-env block, so it takes a separate launch.
-            wp.launch(
-                self._flag_usable_solution,
-                dim=self.num_envs,
-                inputs=[
-                    self.newton_active,
-                    self.chol_x,
-                    self.chol_rhs,
-                    self.chol_scale,
-                    n,
-                    self.chol_usable,
-                ],
-                device=self.device,
-            )
-        wp.launch(
-            self._unpack_solution,
-            dim=(self.num_envs, self.padded_dof),
-            inputs=[
-                self.newton_active,
-                self.chol_x,
-                self.chol_rhs,
-                self.dv_dense,
-                self.chol_scale,
-                self.chol_usable,
-                n,
-            ],
-            device=self.device,
-        )
+        y, rhs, scale = self.chol_x, self.chol_rhs, self.chol_scale
         if self.compact:
             wp.launch(
                 self.k.scatter_direction,
@@ -711,16 +683,48 @@ class DrakeConvexSolve(SolveBuffersMixin):
                     dyn,
                     self.dof_per_env,
                     self.dof_dense,
-                    self.dv_dense,
+                    y,
+                    rhs,
+                    scale,
                     self.dof_hdiag,
                     self.grad,
-                    self.chol_usable,
                     self.jacobi_shift,
                     self.hessian,
-                    self.dv_env,
+                    self.full_y,
+                    self.full_rhs,
+                    self.full_scale,
                 ],
                 device=self.device,
             )
+            y, rhs, scale = self.full_y, self.full_rhs, self.full_scale
+        if self.compact or self._tiled_solve is None:
+            wp.launch(
+                self._flag_usable_solution,
+                dim=self.num_envs,
+                inputs=[
+                    self.newton_active,
+                    y,
+                    rhs,
+                    scale,
+                    self.dof_per_env,
+                    self.chol_usable,
+                ],
+                device=self.device,
+            )
+        wp.launch(
+            self._unpack_solution,
+            dim=(self.num_envs, self.dof_per_env),
+            inputs=[
+                self.newton_active,
+                y,
+                rhs,
+                self.dv_env,
+                scale,
+                self.chol_usable,
+                self.dof_per_env,
+            ],
+            device=self.device,
+        )
 
     def _fill_hessian(self) -> None:
         """Copy the dense system's H into the DOF-ordered `hessian`.

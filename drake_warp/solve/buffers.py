@@ -186,12 +186,13 @@ class SolveBuffersMixin:
             self.hessian_dense = zeros((E, n, n))  # H in solve space
             self.grad_dense = zeros((E, n))  # ∇ℓ in solve space
             self.hdiag_dense = zeros((E, n))  # `dof_hdiag` in solve space
-            self.dv_dense = zeros((E, n))  # Δv in solve space
+            self.full_y = zeros((E, N, 1))
+            self.full_rhs = zeros((E, N, 1))
+            self.full_scale = zeros((E, N))
         else:
             self.hessian_dense = self.hessian
             self.grad_dense = self.grad
             self.hdiag_dense = self.dof_hdiag
-            self.dv_dense = self.dv_env
         # Dense Cholesky scratch: the padded Hessian, rhs and solution.
         self.chol_a = wp.zeros(
             (E, self.padded_dof, self.padded_dof), dtype=wp.float32, device=dev

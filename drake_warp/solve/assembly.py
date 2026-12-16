@@ -373,32 +373,30 @@ def scatter_direction(
     dyn: DynamicsResult,
     dof_per_env: int,
     dof_dense: wp.array[int],
-    dv_dense: wp.array2d[wp.float32],
+    y_dense: wp.array3d[wp.float32],
+    rhs_dense: wp.array3d[wp.float32],
+    scale_dense: wp.array2d[wp.float32],
     dof_hdiag: wp.array2d[wp.float32],
     grad: wp.array2d[wp.float32],
-    usable: wp.array[int],
     rel_shift: wp.float32,
     hessian: wp.array3d[wp.float32],
-    dv: wp.array2d[wp.float32],
+    y: wp.array3d[wp.float32],
+    rhs: wp.array3d[wp.float32],
+    scale: wp.array2d[wp.float32],
 ):
-    """One thread per (env, DOF i): Δv_i in DOF order.
+    """One thread per (env, DOF) restores y, -S ∇ℓ and diag(S) to DOF order.
 
-    A DOF of the dense system copies its solved Δv from `dv_dense`. A
-    loop-closure dummy DOF (`dof_dense[i]` < 0) has no M block, body
-    Jacobian column, or clique row, so its row of H is
-    H_ii = A_ii + (DOF-constraint diagonal)_i alone, which is written to
-    `hessian`. Its row of (S H S + ε_H I) y = -S ∇ℓ decouples, and
-    Δv_i = S_ii y_i is what a dense solve would return for it. `usable` is
-    the dense system's flag: a Newton direction (1) takes that Δv_i, the
-    fallback (0) takes -S_ii² ∇ℓ_i, and an unusable direction (-1) takes 0,
-    so Δv stays one direction.
+    Solve each omitted diagonal row of (S H S + ε_H I)y = -S ∇ℓ
+    independently so the descent and finiteness checks see every row.
     """
     env, i = wp.tid()
     if active[env] == 0:
         return
     k = dof_dense[i]
     if k >= 0:
-        dv[env, i] = dv_dense[env, k]
+        y[env, i, 0] = y_dense[env, k, 0]
+        rhs[env, i, 0] = rhs_dense[env, k, 0]
+        scale[env, i] = scale_dense[env, k]
         return
     h = dynamics_diag(dyn, env, dof_per_env, i) + dof_hdiag[env, i]
     hessian[env, i, i] = h
@@ -406,13 +404,10 @@ def scatter_direction(
     s = wp.float32(1.0)
     if h > wp.float32(1.0e-30):
         s = wp.float32(1.0) / wp.sqrt(h)
-    rhs = -grad[env, i] * s
-    out = wp.float32(0.0)
-    if usable[env] == 1:
-        out = s * rhs / (h * s * s + rel_shift)
-    elif usable[env] == 0:
-        out = rhs * s
-    dv[env, i] = out
+    b = -grad[env, i] * s
+    rhs[env, i, 0] = b
+    scale[env, i] = s
+    y[env, i, 0] = b / (h * s * s + rel_shift)
 
 
 @wp.kernel(module="unique", enable_backward=False)

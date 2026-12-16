@@ -1028,6 +1028,23 @@ def test_dummy_dofs_solved_apart_match_a_fully_dense_solve(test, device, scene):
     np.testing.assert_array_equal(solve.v_env.numpy()[:, dummies], 0.0)
 
 
+def test_dummy_only_direction(test, device):
+    model = fixtures.closed_boxes(
+        device=device, closure="revolute"
+    ).newton_model
+    model.gravity.zero_()
+    solver = SolverDrake(model)
+    state, out = model.state(), model.state()
+    velocity = state.joint_qd.numpy()
+    velocity[-1] = 1.0
+    state.joint_qd.assign(velocity)
+    solver.reset(state, flags=newton.StateFlags.NONE)
+    newton.eval_fk(model, state.joint_q, state.joint_qd, state)
+    solver.step(state, out, model.control(), None, 1.0 / 240.0)
+    test.assertEqual(solver.last_solve_result.converged_env.numpy()[0], 1)
+    np.testing.assert_allclose(solver.convex_solve.v_env.numpy(), 0, atol=2e-6)
+
+
 def test_the_dense_system_keeps_every_dof_a_mimic_names(test, device):
     """The dense system holds every tree DOF and every mimic DOF.
 
@@ -1891,6 +1908,12 @@ add_function_test(
     TestDrakeHolonomicConstraints,
     "test_three_universals_in_one_world_each_hold_their_joint",
     test_three_universals_in_one_world_each_hold_their_joint,
+    devices=devices,
+)
+add_function_test(
+    TestDrakeHolonomicConstraints,
+    "test_dummy_only_direction",
+    test_dummy_only_direction,
     devices=devices,
 )
 add_function_test(
